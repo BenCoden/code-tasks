@@ -1,0 +1,89 @@
+import * as vscode from "vscode";
+import * as config from "./config";
+import { parseText } from "./parser";
+import { TaskItem } from "./model";
+
+const decoder = new TextDecoder("utf-8");
+
+export async function scan(token?: vscode.CancellationToken): Promise<TaskItem[]> {
+  const mode = config.scope();
+  if (mode === "currentFile") {
+    const editor = vscode.window.activeTextEditor;
+    return editor ? scanDocument(editor.document) : [];
+  }
+  if (mode === "openFiles") {
+    const results: TaskItem[] = [];
+    for (const document of vscode.workspace.textDocuments) {
+      if (document.uri.scheme === "file" || document.uri.scheme === "untitled") {
+        results.push(...scanDocument(document));
+      }
+    }
+    return results;
+  }
+  return scanWorkspace(token);
+}
+
+export function scanDocument(document: vscode.TextDocument): TaskItem[] {
+  return attachUri(parseText(document.getText(), config.parserOptions()), document.uri);
+}
+
+async function scanWorkspace(token?: vscode.CancellationToken): Promise<TaskItem[]> {
+  const exclude = config.exclude();
+  const uris = await vscode.workspace.findFiles(config.include(), exclude.length > 0 ? exclude : undefined, undefined, token);
+  const options = config.parserOptions();
+  const maxBytes = config.maxFileSizeKb() * 1024;
+  const openDocuments = new Map<string, vscode.TextDocument>();
+  for (const document of vscode.workspace.textDocuments) {
+    openDocuments.set(document.uri.toString(), document);
+  }
+  const results: TaskItem[] = [];
+  for (const uri of uris) {
+    if (token && token.isCancellationRequested) {
+      break;
+    }
+    const open = openDocuments.get(uri.toString());
+    if (open) {
+      results.push(...attachUri(parseText(open.getText(), options), uri));
+      continue;
+    }
+    const text = await readText(uri, maxBytes);
+    if (text !== undefined) {
+      results.push(...attachUri(parseText(text, options), uri));
+    }
+  }
+  return results;
+}
+
+async function readText(uri: vscode.Uri, maxBytes: number): Promise<string | undefined> {
+  try {
+    const stat = await vscode.workspace.fs.stat(uri);
+    if (stat.size > maxBytes) {
+      return undefined;
+    }
+    const bytes = await vscode.workspace.fs.readFile(uri);
+    if (looksBinary(bytes)) {
+      return undefined;
+    }
+    return decoder.decode(bytes);
+  } catch {
+    return undefined;
+  }
+}
+
+function looksBinary(bytes: Uint8Array): boolean {
+  const limit = Math.min(bytes.length, 8000);
+  for (let i = 0; i < limit; i++) {
+    if (bytes[i] === 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function attachUri(matches: ReturnType<typeof parseText>, uri: vscode.Uri): TaskItem[] {
+  const items: TaskItem[] = [];
+  for (const match of matches) {
+    items.push({ ...match, uri: uri });
+  }
+  return items;
+}

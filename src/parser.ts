@@ -1,0 +1,120 @@
+// Pure parsing logic with no VS Code dependency, so it can be unit tested.
+
+export interface TaskMatch {
+  line: number;      // zero-based
+  column: number;    // zero-based start of the tag
+  tag: string;       // canonical tag as configured
+  before: string;    // text on the line before the tag
+  after: string;     // text after the tag, trimmed
+  lineText: string;
+}
+
+export interface ParserOptions {
+  tags: string[];
+  regex: string;
+  caseSensitive: boolean;
+}
+
+export function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+export function buildRegex(options: ParserOptions): RegExp {
+  const sorted = options.tags.slice().sort(compareByLengthDesc);
+  const escaped: string[] = [];
+  for (const tag of sorted) {
+    escaped.push(escapeRegex(tag));
+  }
+  const source = options.regex.split("$TAGS").join(escaped.join("|"));
+  const flags = options.caseSensitive ? "gm" : "gim";
+  return new RegExp(source, flags);
+}
+
+function compareByLengthDesc(a: string, b: string): number {
+  return b.length - a.length;
+}
+
+export function canonicalTag(found: string, tags: string[], caseSensitive: boolean): string {
+  for (const tag of tags) {
+    if (caseSensitive ? tag === found : tag.toLowerCase() === found.toLowerCase()) {
+      return tag;
+    }
+  }
+  return found;
+}
+
+// Removes trailing comment closers and leading separators such as ":" or "-".
+export function cleanAfter(text: string): string {
+  let result = text.replace(/\s*(\*\/|-->)\s*$/, "");
+  result = result.replace(/^\s*[:\-]?\s*/, "");
+  return result.trim();
+}
+
+export function parseText(text: string, options: ParserOptions): TaskMatch[] {
+  const results: TaskMatch[] = [];
+  if (options.tags.length === 0) {
+    return results;
+  }
+  const regex = buildRegex(options);
+  const lines = text.split(/\r?\n/);
+  for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
+    const lineText = lines[lineIndex];
+    regex.lastIndex = 0;
+    const match = regex.exec(lineText);
+    if (match === null) {
+      continue;
+    }
+    const tagText = findTagInMatch(match[0], options);
+    if (tagText === undefined) {
+      continue;
+    }
+    const tagOffset = match[0].lastIndexOf(tagText);
+    const column = match.index + tagOffset;
+    const tag = canonicalTag(tagText, options.tags, options.caseSensitive);
+    results.push({
+      line: lineIndex,
+      column: column,
+      tag: tag,
+      before: lineText.substring(0, column).trim(),
+      after: cleanAfter(lineText.substring(column + tagText.length)),
+      lineText: lineText
+    });
+  }
+  return results;
+}
+
+function findTagInMatch(matched: string, options: ParserOptions): string | undefined {
+  const sorted = options.tags.slice().sort(compareByLengthDesc);
+  let best: string | undefined;
+  let bestIndex = -1;
+  const haystack = options.caseSensitive ? matched : matched.toLowerCase();
+  for (const tag of sorted) {
+    const needle = options.caseSensitive ? tag : tag.toLowerCase();
+    const index = haystack.lastIndexOf(needle);
+    if (index > bestIndex) {
+      bestIndex = index;
+      best = matched.substring(index, index + tag.length);
+    }
+  }
+  return best;
+}
+
+export interface LabelValues {
+  tag: string;
+  after: string;
+  before: string;
+  line: number;
+  column: number;
+  filename: string;
+}
+
+export function formatLabel(format: string, values: LabelValues): string {
+  let label = format;
+  label = label.split("${tag}").join(values.tag);
+  label = label.split("${after}").join(values.after);
+  label = label.split("${before}").join(values.before);
+  label = label.split("${line}").join(String(values.line + 1));
+  label = label.split("${column}").join(String(values.column + 1));
+  label = label.split("${filename}").join(values.filename);
+  return label.trim();
+}
