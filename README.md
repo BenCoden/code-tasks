@@ -2,6 +2,8 @@
 
 Find `TODO`, `FIXME`, `BUG`, `HACK`, `NOTE`, and Markdown checkbox comments across your workspace. Browse them in a tree and see them highlighted in the editor.
 
+[Install from the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=bencoden.code-tasks)
+
 ## Features
 
 - **Tasks tree** in the activity bar. You can group it by file or by tag, or show a flat list. Click an item to jump to its line.

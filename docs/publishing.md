@@ -1,6 +1,6 @@
 # Publishing to the VS Code Marketplace
 
-Status: not published yet. CI runs the unit tests and an integration test inside VS Code on every push.
+Status: published as a pre-release at https://marketplace.visualstudio.com/items?itemName=bencoden.code-tasks. CI runs the unit tests and an integration test inside VS Code on every push.
 
 ## 1. Local Test (before anything else)
 
@@ -28,8 +28,7 @@ On the `bencoden` publisher, open Trusted Publishing, expand Create, and enter:
 | Workflow | `publish.yml` |
 | Environment | leave empty |
 
-The workflow must run successfully within 48 hours of creating the policy,
-or the policy never activates. Only create it when you're ready to run step 4 the same day.
+The policy for this repo is already created and active.
 
 ## 4. Publish
 
