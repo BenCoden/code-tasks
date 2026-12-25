@@ -5,48 +5,156 @@
   "version": "0.1.0",
   "publisher": "bencoden",
   "license": "MIT",
-  "repository": { "type": "git", "url": "https://github.com/BenCoden/code-tasks.git" },
-  "engines": { "vscode": "^1.95.0" },
-  "categories": ["Other"],
-  "keywords": ["todo", "fixme", "tasks", "comments", "highlight"],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/BenCoden/code-tasks.git"
+  },
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "todo",
+    "fixme",
+    "tasks",
+    "comments",
+    "highlight"
+  ],
   "icon": "media/icon.png",
   "main": "./dist/extension.js",
-  "activationEvents": ["onStartupFinished"],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
   "contributes": {
     "viewsContainers": {
-      "activitybar": [{ "id": "codeTasks", "title": "Code Tasks", "icon": "media/tree.svg" }]
+      "activitybar": [
+        {
+          "id": "codeTasks",
+          "title": "Code Tasks",
+          "icon": "media/tree.svg"
+        }
+      ]
     },
     "views": {
-      "codeTasks": [{ "id": "codeTasks.tree", "name": "Tasks" }]
+      "codeTasks": [
+        {
+          "id": "codeTasks.tree",
+          "name": "Tasks"
+        }
+      ]
     },
     "commands": [
-      { "command": "codeTasks.refresh", "title": "Refresh", "category": "Code Tasks", "icon": "$(refresh)" },
-      { "command": "codeTasks.groupByFile", "title": "Group by File", "category": "Code Tasks", "icon": "$(list-tree)" },
-      { "command": "codeTasks.groupByTag", "title": "Group by Tag", "category": "Code Tasks", "icon": "$(tag)" },
-      { "command": "codeTasks.flat", "title": "Flat List", "category": "Code Tasks", "icon": "$(list-flat)" },
-      { "command": "codeTasks.filter", "title": "Filter", "category": "Code Tasks", "icon": "$(filter)" },
-      { "command": "codeTasks.clearFilter", "title": "Clear Filter", "category": "Code Tasks", "icon": "$(clear-all)" },
-      { "command": "codeTasks.next", "title": "Go to Next Task", "category": "Code Tasks" },
-      { "command": "codeTasks.previous", "title": "Go to Previous Task", "category": "Code Tasks" },
-      { "command": "codeTasks.export", "title": "Export Tasks", "category": "Code Tasks", "icon": "$(export)" }
+      {
+        "command": "codeTasks.refresh",
+        "title": "Refresh",
+        "category": "Code Tasks",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "codeTasks.groupByFile",
+        "title": "Group by File",
+        "category": "Code Tasks",
+        "icon": "$(list-tree)"
+      },
+      {
+        "command": "codeTasks.groupByTag",
+        "title": "Group by Tag",
+        "category": "Code Tasks",
+        "icon": "$(tag)"
+      },
+      {
+        "command": "codeTasks.flat",
+        "title": "Flat List",
+        "category": "Code Tasks",
+        "icon": "$(list-flat)"
+      },
+      {
+        "command": "codeTasks.filter",
+        "title": "Filter",
+        "category": "Code Tasks",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "codeTasks.clearFilter",
+        "title": "Clear Filter",
+        "category": "Code Tasks",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "codeTasks.next",
+        "title": "Go to Next Task",
+        "category": "Code Tasks"
+      },
+      {
+        "command": "codeTasks.previous",
+        "title": "Go to Previous Task",
+        "category": "Code Tasks"
+      },
+      {
+        "command": "codeTasks.export",
+        "title": "Export Tasks",
+        "category": "Code Tasks",
+        "icon": "$(export)"
+      }
     ],
     "menus": {
       "view/title": [
-        { "command": "codeTasks.refresh", "when": "view == codeTasks.tree", "group": "navigation@1" },
-        { "command": "codeTasks.filter", "when": "view == codeTasks.tree", "group": "navigation@2" },
-        { "command": "codeTasks.clearFilter", "when": "view == codeTasks.tree && codeTasks.filtered", "group": "navigation@3" },
-        { "command": "codeTasks.groupByFile", "when": "view == codeTasks.tree", "group": "view@1" },
-        { "command": "codeTasks.groupByTag", "when": "view == codeTasks.tree", "group": "view@2" },
-        { "command": "codeTasks.flat", "when": "view == codeTasks.tree", "group": "view@3" },
-        { "command": "codeTasks.export", "when": "view == codeTasks.tree", "group": "view@4" }
+        {
+          "command": "codeTasks.refresh",
+          "when": "view == codeTasks.tree",
+          "group": "navigation@1"
+        },
+        {
+          "command": "codeTasks.filter",
+          "when": "view == codeTasks.tree",
+          "group": "navigation@2"
+        },
+        {
+          "command": "codeTasks.clearFilter",
+          "when": "view == codeTasks.tree && codeTasks.filtered",
+          "group": "navigation@3"
+        },
+        {
+          "command": "codeTasks.groupByFile",
+          "when": "view == codeTasks.tree",
+          "group": "view@1"
+        },
+        {
+          "command": "codeTasks.groupByTag",
+          "when": "view == codeTasks.tree",
+          "group": "view@2"
+        },
+        {
+          "command": "codeTasks.flat",
+          "when": "view == codeTasks.tree",
+          "group": "view@3"
+        },
+        {
+          "command": "codeTasks.export",
+          "when": "view == codeTasks.tree",
+          "group": "view@4"
+        }
       ]
     },
     "configuration": {
       "title": "Code Tasks",
       "properties": {
         "codeTasks.tags": {
-          "type": "array", "items": { "type": "string" },
-          "default": ["TODO", "FIXME", "BUG", "HACK", "NOTE", "[ ]", "[x]"],
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "TODO",
+            "FIXME",
+            "BUG",
+            "HACK",
+            "NOTE",
+            "[ ]",
+            "[x]"
+          ],
           "description": "Tags to search for."
         },
         "codeTasks.regex": {
@@ -54,9 +162,14 @@
           "default": "(//|#|<!--|;|/\\*|^|^[ \\t]*(-|\\d+\\.))\\s*($TAGS)",
           "description": "JavaScript regex used to find tags. $TAGS is replaced with the tag list."
         },
-        "codeTasks.caseSensitive": { "type": "boolean", "default": true, "description": "Match tags case-sensitively." },
+        "codeTasks.caseSensitive": {
+          "type": "boolean",
+          "default": true,
+          "description": "Match tags case-sensitively."
+        },
         "codeTasks.include": {
-          "type": "string", "default": "**/*",
+          "type": "string",
+          "default": "**/*",
           "description": "Glob of files to scan."
         },
         "codeTasks.exclude": {
@@ -64,38 +177,97 @@
           "default": "**/{node_modules,.git,dist,out,bin,obj,.vs,.vscode-test}/**",
           "description": "Glob of files to skip."
         },
-        "codeTasks.maxFileSizeKb": { "type": "number", "default": 512, "description": "Skip files larger than this." },
+        "codeTasks.maxFileSizeKb": {
+          "type": "number",
+          "default": 512,
+          "description": "Skip files larger than this."
+        },
         "codeTasks.scope": {
-          "type": "string", "enum": ["workspace", "openFiles", "currentFile"], "default": "workspace",
+          "type": "string",
+          "enum": [
+            "workspace",
+            "openFiles",
+            "currentFile"
+          ],
+          "default": "workspace",
           "description": "Which files to scan."
         },
         "codeTasks.groupBy": {
-          "type": "string", "enum": ["file", "tag", "flat"], "default": "file",
+          "type": "string",
+          "enum": [
+            "file",
+            "tag",
+            "flat"
+          ],
+          "default": "file",
           "description": "How the tree is grouped."
         },
         "codeTasks.labelFormat": {
-          "type": "string", "default": "${tag} ${after}",
+          "type": "string",
+          "default": "${tag} ${after}",
           "description": "Tree label. Placeholders: ${tag}, ${after}, ${before}, ${line}, ${column}, ${filename}."
         },
-        "codeTasks.highlight": { "type": "boolean", "default": true, "description": "Highlight tags in open editors." },
+        "codeTasks.highlight": {
+          "type": "boolean",
+          "default": true,
+          "description": "Highlight tags in open editors."
+        },
         "codeTasks.highlightType": {
-          "type": "string", "enum": ["tag", "text", "line"], "default": "tag",
+          "type": "string",
+          "enum": [
+            "tag",
+            "text",
+            "line"
+          ],
+          "default": "tag",
           "description": "What to highlight: the tag only, the tag and following text, or the whole line."
         },
-        "codeTasks.highlightDelay": { "type": "number", "default": 500, "description": "Delay in ms before updating highlights." },
+        "codeTasks.highlightDelay": {
+          "type": "number",
+          "default": 500,
+          "description": "Delay in ms before updating highlights."
+        },
         "codeTasks.tagStyles": {
           "type": "object",
           "default": {
-            "TODO": { "foreground": "#000000", "background": "#FFD54F", "icon": "check" },
-            "FIXME": { "foreground": "#FFFFFF", "background": "#E53935", "icon": "flame" },
-            "BUG": { "foreground": "#FFFFFF", "background": "#C62828", "icon": "bug" },
-            "HACK": { "foreground": "#000000", "background": "#FFB74D", "icon": "tools" },
-            "NOTE": { "foreground": "#FFFFFF", "background": "#1E88E5", "icon": "note" }
+            "TODO": {
+              "foreground": "#000000",
+              "background": "#FFD54F",
+              "icon": "check"
+            },
+            "FIXME": {
+              "foreground": "#FFFFFF",
+              "background": "#E53935",
+              "icon": "flame"
+            },
+            "BUG": {
+              "foreground": "#FFFFFF",
+              "background": "#C62828",
+              "icon": "bug"
+            },
+            "HACK": {
+              "foreground": "#000000",
+              "background": "#FFB74D",
+              "icon": "tools"
+            },
+            "NOTE": {
+              "foreground": "#FFFFFF",
+              "background": "#1E88E5",
+              "icon": "note"
+            }
           },
           "description": "Per-tag style: foreground, background, rulerColor, icon (codicon name)."
         },
-        "codeTasks.showBadge": { "type": "boolean", "default": true, "description": "Show the task count on the activity bar." },
-        "codeTasks.showStatusBar": { "type": "boolean", "default": true, "description": "Show tag counts in the status bar." }
+        "codeTasks.showBadge": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show the task count on the activity bar."
+        },
+        "codeTasks.showStatusBar": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show tag counts in the status bar."
+        }
       }
     }
   },
@@ -105,7 +277,8 @@
     "typecheck": "tsc --noEmit",
     "test:unit": "node esbuild.mjs --tests && mocha \"out/test/unit/**/*.test.js\"",
     "package": "vsce package",
-    "vscode:prepublish": "node esbuild.mjs --production"
+    "vscode:prepublish": "node esbuild.mjs --production",
+    "test:integration": "node esbuild.mjs && vscode-test"
   },
   "devDependencies": {
     "@types/mocha": "^10.0.10",
@@ -114,6 +287,20 @@
     "esbuild": "^0.24.0",
     "glob": "^11.0.0",
     "mocha": "^10.8.2",
-    "typescript": "^5.7.2"
+    "typescript": "^5.7.2",
+    "@vscode/test-cli": "^0.0.11",
+    "@vscode/test-electron": "^2.4.1"
+  },
+  "preview": true,
+  "galleryBanner": {
+    "color": "#1E293B",
+    "theme": "dark"
+  },
+  "bugs": {
+    "url": "https://github.com/BenCoden/code-tasks/issues"
+  },
+  "homepage": "https://github.com/BenCoden/code-tasks#readme",
+  "sponsor": {
+    "url": "https://github.com/sponsors/BenCoden"
   }
 }

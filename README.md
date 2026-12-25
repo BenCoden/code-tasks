@@ -38,6 +38,10 @@ npm run build
 
 Press F5 to launch an Extension Development Host. See [docs/publishing.md](docs/publishing.md) for releases.
 
+## Support
+
+Code Tasks is free and open source. If it saves you time, you can [buy me a coffee](https://buymeacoffee.com/bencoden) or [sponsor me on GitHub](https://github.com/sponsors/BenCoden).
+
 ## License
 
 MIT

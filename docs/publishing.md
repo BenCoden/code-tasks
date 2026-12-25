@@ -1,6 +1,6 @@
 # Publishing to the VS Code Marketplace
 
-Status: not published. Publishing waits until the local test passes (tasks tree and highlights work).
+Status: not published yet. CI runs the unit tests and an integration test inside VS Code on every push.
 
 ## 1. Local Test (before anything else)
 

@@ -17,6 +17,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run test:unit
+      - run: npm run test:integration
       - run: npx @vscode/vsce package --no-dependencies --out code-tasks.vsix
       - uses: actions/upload-artifact@v4
         with:
