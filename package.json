@@ -2,7 +2,7 @@
   "name": "code-tasks",
   "displayName": "Code Tasks",
   "description": "Find TODO, FIXME, and BUG comments across your workspace, browse them in a tree, and highlight them in the editor.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "bencoden",
   "license": "MIT",
   "repository": {
