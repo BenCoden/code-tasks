@@ -123,6 +123,12 @@
         "icon": "$(tag)"
       },
       {
+        "command": "codeTasks.assignOwner",
+        "title": "Assign Owner...",
+        "category": "Code Tasks",
+        "icon": "$(person)"
+      },
+      {
         "command": "codeTasks.groupByOwner",
         "title": "View by Owner",
         "category": "Code Tasks",
@@ -251,6 +257,11 @@
           "command": "codeTasks.changeTag",
           "when": "view == codeTasks.tree && viewItem == task",
           "group": "2_edit@1"
+        },
+        {
+          "command": "codeTasks.assignOwner",
+          "when": "view == codeTasks.tree && viewItem == task",
+          "group": "2_edit@2"
         }
       ],
       "commandPalette": [
@@ -268,6 +279,10 @@
         },
         {
           "command": "codeTasks.changeTag",
+          "when": "false"
+        },
+        {
+          "command": "codeTasks.assignOwner",
           "when": "false"
         }
       ]

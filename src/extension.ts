@@ -8,6 +8,13 @@ import { markNewTasks } from "./branchMarker";
 import { chooseMyNames, showFilterMenu, toggleBranchOnly, toggleMyTasks } from "./filterMenu";
 import { Highlighter } from "./highlighter";
 import { TaskItem } from "./model";
+import {
+  collectOwnerNames,
+  detectOwnerFormat,
+  inferFileOwnerFormat,
+  isValidOwnerForFormat,
+  replaceTaskOwner,
+} from "./owner";
 import { formatTasksAsLinks, formatTasksAsMarkdown } from "./taskFormat";
 import { replaceTaskTag } from "./taskTag";
 
@@ -48,7 +55,8 @@ export function activate(context: vscode.ExtensionContext): { selectedTaskIds: (
     vscode.commands.registerCommand("codeTasks.export", exportTasks),
     vscode.commands.registerCommand("codeTasks.copyLink", copyTaskLink),
     vscode.commands.registerCommand("codeTasks.copyMarkdown", copyTaskMarkdown),
-    vscode.commands.registerCommand("codeTasks.changeTag", changeTaskTag)
+    vscode.commands.registerCommand("codeTasks.changeTag", changeTaskTag),
+    vscode.commands.registerCommand("codeTasks.assignOwner", assignTaskOwner)
   );
 
   const watcher = vscode.workspace.createFileSystemWatcher("**/*");
@@ -299,6 +307,111 @@ async function changeTaskTag(node?: TaskNode): Promise<void> {
     await document.save();
   }
   void refreshNow();
+}
+
+async function assignTaskOwner(node?: TaskNode): Promise<void> {
+  if (!node || node.kind !== "task" || !node.task) {
+    return;
+  }
+  const task = node.task;
+  const nextOwner = await pickOwnerName(task.owner);
+  if (nextOwner === undefined) {
+    return;
+  }
+  const document = await vscode.workspace.openTextDocument(task.uri);
+  if (task.line < 0 || task.line >= document.lineCount) {
+    void vscode.window.showWarningMessage("Task has moved; refreshing tasks.");
+    void refreshNow();
+    return;
+  }
+  const line = document.lineAt(task.line);
+  // Unsaved edits can move another task onto this line before the tree refreshes.
+  if (line.text !== task.lineText) {
+    void vscode.window.showWarningMessage("Task has moved; refreshing tasks.");
+    void refreshNow();
+    return;
+  }
+  const formats = config.parserOptions().ownerFormats || ["braces", "parentheses", "at"];
+  const fileTasks = tasksInSameFile(task.relativePath);
+  const targetFormat =
+    (task.owner ? detectOwnerFormat(task.after, formats) : null) ??
+    inferFileOwnerFormat(fileTasks, formats);
+  if (nextOwner && !isValidOwnerForFormat(nextOwner, targetFormat)) {
+    void vscode.window.showWarningMessage(
+      `Owner "${nextOwner}" cannot be represented in ${targetFormat} format.`
+    );
+    return;
+  }
+  const updated = replaceTaskOwner(line.text, task.column, task.tag, nextOwner, formats, targetFormat);
+  if (updated === null) {
+    void vscode.window.showWarningMessage("Task has moved; refreshing tasks.");
+    void refreshNow();
+    return;
+  }
+  if (updated === line.text) {
+    return;
+  }
+  const wasClean = !document.isDirty;
+  const edit = new vscode.WorkspaceEdit();
+  edit.replace(task.uri, line.range, updated);
+  const applied = await vscode.workspace.applyEdit(edit);
+  if (!applied) {
+    return;
+  }
+  if (wasClean) {
+    await document.save();
+  }
+  void refreshNow();
+}
+
+function tasksInSameFile(relativePath: string): TaskItem[] {
+  const result: TaskItem[] = [];
+  for (const item of provider.allItems()) {
+    if (item.relativePath === relativePath) {
+      result.push(item);
+    }
+  }
+  return result;
+}
+
+async function pickOwnerName(currentOwner: string): Promise<string | undefined> {
+  const knownOwners: string[] = [];
+  for (const item of provider.allItems()) {
+    if (item.owner) {
+      knownOwners.push(item.owner);
+    }
+  }
+  const names = collectOwnerNames(knownOwners, config.myNames());
+  interface OwnerPickItem extends vscode.QuickPickItem {
+    action: "pick" | "custom" | "clear";
+    ownerValue?: string;
+  }
+  const items: OwnerPickItem[] = [];
+  for (const name of names) {
+    if (name.toLowerCase() !== currentOwner.toLowerCase()) {
+      items.push({ label: name, action: "pick", ownerValue: name });
+    }
+  }
+  items.push({ label: "$(edit) Enter another name...", action: "custom" });
+  if (currentOwner) {
+    items.push({ label: "$(close) Clear owner", action: "clear", ownerValue: "" });
+  }
+  const picked = await vscode.window.showQuickPick(items, {
+    placeHolder: currentOwner ? `Change owner from ${currentOwner} to...` : "Assign owner...",
+  });
+  if (!picked) {
+    return undefined;
+  }
+  if (picked.action === "custom") {
+    const typed = await vscode.window.showInputBox({
+      prompt: "Owner name",
+      value: currentOwner,
+      placeHolder: "e.g. OwnerA",
+    });
+    const trimmed = typed === undefined ? "" : typed.trim();
+    return trimmed.length > 0 ? trimmed : undefined;
+  }
+  return picked.ownerValue;
 }
 
 function clearFilter(): Promise<void> { return provider.setFilter(emptyFilter()); }

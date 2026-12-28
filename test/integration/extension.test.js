@@ -25,6 +25,17 @@ async function changeTag(uri, line) {
   }
 }
 
+async function assignOwner(uri, line, lineText) {
+  const original = vscode.window.showQuickPick;
+  vscode.window.showQuickPick = async function pick() { return { action: "pick", ownerValue: "OwnerB" }; };
+  try {
+    const task = { tag: "TODO", owner: "", after: "", uri: uri, line: line, column: 3, lineText: lineText };
+    await vscode.commands.executeCommand("codeTasks.assignOwner", { kind: "task", task: task });
+  } finally {
+    vscode.window.showQuickPick = original;
+  }
+}
+
 function tempFile(name, text) {
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "code-tasks-")), name);
   fs.writeFileSync(file, text);
@@ -118,6 +129,22 @@ describe("extension", function () {
     const file = tempFile("short.js", "x");
     await changeTag(vscode.Uri.file(file), 9);
     assert.strictEqual(fs.readFileSync(file, "utf8"), "x");
+  });
+
+  it("assigns an owner and saves a file that had no other edits", async function () {
+    const file = tempFile("owner.js", "// TODO x\n");
+    await assignOwner(vscode.Uri.file(file), 0, "// TODO x");
+    assert.strictEqual(fs.readFileSync(file, "utf8"), "// TODO {OwnerB} x\n");
+  });
+
+  it("does not assign an owner to a different task that moved onto the line", async function () {
+    const file = tempFile("moved.js", "// TODO alpha\n// TODO beta\n");
+    const document = await vscode.workspace.openTextDocument(file);
+    const edit = new vscode.WorkspaceEdit();
+    edit.insert(document.uri, new vscode.Position(0, 0), "// new line\n");
+    await vscode.workspace.applyEdit(edit);
+    await assignOwner(document.uri, 1, "// TODO beta");
+    assert.strictEqual(document.getText(), "// new line\n// TODO alpha\n// TODO beta\n");
   });
 
   it("opens the tasks view and switches between every view", async function () {
