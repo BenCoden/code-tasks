@@ -10,6 +10,7 @@ Find `TODO`, `FIXME`, `BUG`, `HACK`, `NOTE`, and Markdown checkbox comments acro
 - **Owners**: `TODO {OwnerB}`, `TODO(OwnerB)`, and `TODO @OwnerB` all assign a task to OwnerB. Upper and lower case count as the same person.
 - **Filter menu**: combine tag, owner, file extension, and text. The active filter shows above the tree, and each workspace remembers its filter and view.
 - **Hide** a folder or file by hovering over it or right-clicking. Hidden items stay hidden in every view, the counts, and exports until you click **Unhide All**.
+- **Right-click a task** to copy its path and line, copy it as Markdown, or change its tag. Changing a tag edits the comment in your file.
 - **My Tasks**: one click shows only the tasks assigned to you.
 - **Highlights** for each tag in open editors, with overview-ruler marks.
 - **Go to Next/Previous Task** and **Export** to Markdown or JSON. Both follow the active filter.
