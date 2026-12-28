@@ -31,6 +31,8 @@ export function highlightDelay(): number { return section().get<number>("highlig
 export function followCursor(): boolean { return section().get<boolean>("followCursor", true); }
 export function showBadge(): boolean { return section().get<boolean>("showBadge", true); }
 export function showStatusBar(): boolean { return section().get<boolean>("showStatusBar", true); }
+export function azureDevOpsUrl(): string { return section().get<string>("azureDevOpsUrl", "").trim(); }
+export function issueUrl(): string { return section().get<string>("issueUrl", "").trim(); }
 
 export function tagStyles(): Record<string, TagStyle> {
   return section().get<Record<string, TagStyle>>("tagStyles", {});

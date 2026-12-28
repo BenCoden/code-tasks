@@ -35,6 +35,8 @@ Find `TODO`, `FIXME`, `BUG`, `HACK`, `NOTE`, and Markdown checkbox comments acro
 | `codeTasks.highlight` / `highlightType` / `highlightDelay` | `true` / `tag` / `500` | Editor highlighting |
 | `codeTasks.tagStyles` | colors and icons for each tag | `foreground`, `background`, `rulerColor`, `icon` (codicon) |
 | `codeTasks.followCursor` | `true` | Select the task on the current line in the tree |
+| `codeTasks.azureDevOpsUrl` | empty | Base Azure DevOps project URL (`https://...`) for clickable `AB#1234` work item links |
+| `codeTasks.issueUrl` | empty | Base GitHub repository or Azure DevOps URL (`https://...`) for clickable `#1234` links (numeric hex colors inside a task, like `#123456`, are also linked) |
 | `codeTasks.showBadge` / `showStatusBar` | `true` | Count of tasks new on this branch |
 
 ## Roadmap

@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Added clickable `AB#1234` and `#1234` work item / issue links in task comments via `codeTasks.azureDevOpsUrl` and `codeTasks.issueUrl`.
+
 ## 0.4.2
 Thanks to @elmehdibajji45-lang for both features.
 - Added `codeTasks.followCursor` to highlight the matching task in the tree as the editor cursor moves.
