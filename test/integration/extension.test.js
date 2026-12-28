@@ -16,6 +16,7 @@ describe("extension", function () {
   before(async function () {
     await vscode.extensions.getExtension("bencoden.code-tasks").activate();
     await vscode.commands.executeCommand("codeTasks.clearFilter");
+    await vscode.commands.executeCommand("codeTasks.unhideAll");
     await vscode.commands.executeCommand("codeTasks.refresh");
   });
 
@@ -49,6 +50,14 @@ describe("extension", function () {
     assert.strictEqual(picks.length, 0);
     assert.deepStrictEqual((await exportJson()).map(function (r) { return r.file; }), ["b.py"]);
     await vscode.commands.executeCommand("codeTasks.clearFilter");
+    assert.strictEqual((await exportJson()).length, 3);
+  });
+
+  it("hides a file, keeps it hidden after a refresh, and unhides all", async function () {
+    await vscode.commands.executeCommand("codeTasks.hide", { kind: "file", path: "a.js" });
+    await vscode.commands.executeCommand("codeTasks.refresh");
+    assert.deepStrictEqual((await exportJson()).map(function (r) { return r.file; }), ["b.py"]);
+    await vscode.commands.executeCommand("codeTasks.unhideAll");
     assert.strictEqual((await exportJson()).length, 3);
   });
 

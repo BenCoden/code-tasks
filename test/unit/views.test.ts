@@ -1,5 +1,6 @@
 import * as assert from "node:assert";
 import { applyFilter, describeFilter, emptyFilter, extensionOf, facetValues } from "../../src/filter";
+import { addHidden, HiddenEntry, withoutHidden } from "../../src/hidden";
 import { TaskRecord } from "../../src/model";
 import { OwnerFormat, parseOwner } from "../../src/owner";
 import { parseText } from "../../src/parser";
@@ -54,14 +55,14 @@ describe("owners", function () {
 
 describe("tree", function () {
   it("nests folders, joins single-child folders, and counts tasks", function () {
-    assert.deepStrictEqual(outline(buildTree(tasks, "folder")), [
+    assert.deepStrictEqual(outline(buildTree(tasks, "folder", "MyApp")), [
       "db 1", "  init.sql 1", "    index",
       "src/Web 4",
       "  Controls 3",
       "    WCard.cs 2", "      bind data", "      fix form",
       "    WHeader.cs 1", "      Some additional",
       "  App.cs 1", "    no owner",
-      "Program.cs 1", "  tighten"
+      "MyApp 1", "  Program.cs 1", "    tighten"
     ]);
   });
 
@@ -108,5 +109,27 @@ describe("filter", function () {
 
   it("reads extensions", function () {
     assert.deepStrictEqual(["a/B.CS", ".gitignore", "a.b/Makefile", "x.designer.cs"].map(extensionOf), [".cs", "", "", ".cs"]);
+  });
+});
+
+describe("hidden", function () {
+  function left(hidden: HiddenEntry[]): string[] {
+    return withoutHidden(tasks, hidden).map(function (t) { return t.relativePath; });
+  }
+
+  it("hides a file, a folder with its subfolders, and root files", function () {
+    assert.strictEqual(left([{ kind: "file", path: "src/Web/Controls/WCard.cs" }]).length, 4);
+    assert.deepStrictEqual(left([{ kind: "folder", path: "src/Web" }]), ["Program.cs", "db/init.sql"]);
+    assert.ok(!left([{ kind: "folder", path: "" }]).includes("Program.cs"));
+    assert.strictEqual(left([{ kind: "folder", path: "" }]).length, 5);
+  });
+
+  it("does not hide folders that only share a prefix", function () {
+    assert.strictEqual(left([{ kind: "folder", path: "src/We" }]).length, 6);
+  });
+
+  it("does not add the same entry twice", function () {
+    const entry: HiddenEntry = { kind: "file", path: "a" };
+    assert.strictEqual(addHidden([entry], [entry, { kind: "folder", path: "a" }]).length, 2);
   });
 });

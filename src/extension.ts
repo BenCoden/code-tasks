@@ -17,8 +17,8 @@ let scanSource: vscode.CancellationTokenSource | undefined;
 
 export function activate(context: vscode.ExtensionContext): void {
   provider = new TaskTreeProvider(new WorkspaceState(context.workspaceState));
-  view = vscode.window.createTreeView("codeTasks.tree", { treeDataProvider: provider, showCollapseAll: true });
-  context.subscriptions.push(provider.onDidChangeTreeData(updateFilterMessage));
+  view = vscode.window.createTreeView("codeTasks.tree", { treeDataProvider: provider, showCollapseAll: true, canSelectMany: true });
+  context.subscriptions.push(provider.onDidChangeTreeData(onTreeChanged));
   highlighter = new Highlighter();
   highlighter.rebuildStyles();
   statusBar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 50);
@@ -36,6 +36,8 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("codeTasks.flat", groupFlat),
     vscode.commands.registerCommand("codeTasks.filter", promptFilter),
     vscode.commands.registerCommand("codeTasks.clearFilter", clearFilter),
+    vscode.commands.registerCommand("codeTasks.hide", hideNodes),
+    vscode.commands.registerCommand("codeTasks.unhideAll", unhideAll),
     vscode.commands.registerCommand("codeTasks.next", goNext),
     vscode.commands.registerCommand("codeTasks.previous", goPrevious),
     vscode.commands.registerCommand("codeTasks.export", exportTasks)
@@ -55,6 +57,7 @@ export function activate(context: vscode.ExtensionContext): void {
   );
 
   highlighter.applyAll();
+  void config.clearLegacyGroupBy(context.globalState);
   void refreshNow();
 }
 
@@ -75,7 +78,6 @@ async function refreshNow(): Promise<void> {
     return;
   }
   provider.setItems(items);
-  updateCounts(items);
 }
 
 function scheduleRefresh(): void {
@@ -152,8 +154,10 @@ function updateCounts(items: TaskItem[]): void {
   statusBar.show();
 }
 
-function updateFilterMessage(): void {
-  view.message = provider.filterMessage();
+function onTreeChanged(): void {
+  updateCounts(provider.allItems());
+  view.message = provider.statusMessage();
+  void vscode.commands.executeCommand("setContext", "codeTasks.hasHidden", provider.hiddenCount() > 0);
   void vscode.commands.executeCommand("setContext", "codeTasks.filtered", isFiltered(provider.filter()));
 }
 
@@ -164,6 +168,15 @@ function groupByOwner(): Promise<void> { return provider.setGroupBy("owner"); }
 function groupFlat(): Promise<void> { return provider.setGroupBy("flat"); }
 
 function promptFilter(): Promise<void> { return showFilterMenu(provider); }
+// VS Code passes the clicked row, plus every selected row when several are selected.
+async function hideNodes(node?: TaskNode, selected?: TaskNode[]): Promise<void> {
+  if (node) {
+    await provider.hide(selected && selected.length > 0 ? selected : [node]);
+  }
+}
+
+function unhideAll(): Promise<void> { return provider.unhideAll(); }
+
 function clearFilter(): Promise<void> { return provider.setFilter(emptyFilter()); }
 function toggleMine(): Promise<void> { return toggleMyTasks(provider); }
 

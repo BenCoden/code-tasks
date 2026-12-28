@@ -2,7 +2,7 @@
   "name": "code-tasks",
   "displayName": "Code Tasks",
   "description": "Find TODO, FIXME, and BUG comments across your workspace, browse them in a tree, and highlight them in the editor.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "bencoden",
   "license": "MIT",
   "repository": {
@@ -120,6 +120,18 @@
         "command": "codeTasks.setMyNames",
         "title": "Set My Names",
         "category": "Code Tasks"
+      },
+      {
+        "command": "codeTasks.hide",
+        "title": "Hide",
+        "category": "Code Tasks",
+        "icon": "$(eye-closed)"
+      },
+      {
+        "command": "codeTasks.unhideAll",
+        "title": "Unhide All",
+        "category": "Code Tasks",
+        "icon": "$(eye)"
       }
     ],
     "menus": {
@@ -135,14 +147,19 @@
           "group": "navigation@2"
         },
         {
+          "command": "codeTasks.unhideAll",
+          "when": "view == codeTasks.tree && codeTasks.hasHidden",
+          "group": "navigation@3"
+        },
+        {
           "command": "codeTasks.myTasks",
           "when": "view == codeTasks.tree",
-          "group": "navigation@3"
+          "group": "navigation@4"
         },
         {
           "command": "codeTasks.refresh",
           "when": "view == codeTasks.tree",
-          "group": "navigation@4"
+          "group": "navigation@5"
         },
         {
           "command": "codeTasks.groupByFolder",
@@ -178,6 +195,24 @@
           "command": "codeTasks.export",
           "when": "view == codeTasks.tree",
           "group": "2_tools@2"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "codeTasks.hide",
+          "when": "view == codeTasks.tree && viewItem =~ /^(folder|file)$/",
+          "group": "inline"
+        },
+        {
+          "command": "codeTasks.hide",
+          "when": "view == codeTasks.tree && viewItem =~ /^(folder|file)$/",
+          "group": "1_hide@1"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "codeTasks.hide",
+          "when": "false"
         }
       ]
     },

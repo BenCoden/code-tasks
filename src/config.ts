@@ -40,3 +40,17 @@ export function myNames(): string[] { return section().get<string[]>("myNames", 
 export async function setMyNames(names: string[]): Promise<void> {
   await section().update("myNames", names, vscode.ConfigurationTarget.Global);
 }
+
+// Version 0.1 wrote the old default view, "file", into user settings when its button was clicked.
+// That value hides the folder view, so it is removed once.
+export async function clearLegacyGroupBy(memory: vscode.Memento): Promise<void> {
+  const key = "legacyGroupByCleared";
+  if (memory.get<boolean>(key, false)) {
+    return;
+  }
+  const inspected = section().inspect<GroupBy>("groupBy");
+  if (inspected && inspected.globalValue === "file") {
+    await section().update("groupBy", undefined, vscode.ConfigurationTarget.Global);
+  }
+  await memory.update(key, true);
+}

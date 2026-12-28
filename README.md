@@ -9,6 +9,7 @@ Find `TODO`, `FIXME`, `BUG`, `HACK`, `NOTE`, and Markdown checkbox comments acro
 - **Folder view** in the activity bar: folders, then files, then tasks, with a count on every row. You can also view by file, tag, or owner, or as a flat list.
 - **Owners**: `TODO {OwnerB}`, `TODO(OwnerB)`, and `TODO @OwnerB` all assign a task to OwnerB. Upper and lower case count as the same person.
 - **Filter menu**: combine tag, owner, file extension, and text. The active filter shows above the tree, and each workspace remembers its filter and view.
+- **Hide** a folder or file by hovering over it or right-clicking. Hidden items stay hidden in every view, the counts, and exports until you click **Unhide All**.
 - **My Tasks**: one click shows only the tasks assigned to you.
 - **Highlights** for each tag in open editors, with overview-ruler marks.
 - **Go to Next/Previous Task** and **Export** to Markdown or JSON. Both follow the active filter.

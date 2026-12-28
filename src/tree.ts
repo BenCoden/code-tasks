@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import * as config from "./config";
 import { applyFilter, describeFilter, isFiltered, TaskFilter } from "./filter";
+import { addHidden, HiddenEntry, withoutHidden } from "./hidden";
 import { formatLabel } from "./parser";
 import { GroupBy, TaskItem } from "./model";
 import { WorkspaceState } from "./state";
@@ -20,12 +21,33 @@ export class TaskTreeProvider implements vscode.TreeDataProvider<TaskNode> {
     this.changed.fire();
   }
 
+  // Every task except those in hidden folders and files.
   allItems(): TaskItem[] {
-    return this.items;
+    return withoutHidden(this.items, this.state.hidden());
+  }
+
+  hiddenCount(): number {
+    return this.state.hidden().length;
+  }
+
+  async hide(nodes: TaskNode[]): Promise<void> {
+    const added: HiddenEntry[] = [];
+    for (const node of nodes) {
+      if (node.kind === "folder" || node.kind === "file") {
+        added.push({ kind: node.kind, path: node.path });
+      }
+    }
+    await this.state.setHidden(addHidden(this.state.hidden(), added));
+    this.changed.fire();
+  }
+
+  async unhideAll(): Promise<void> {
+    await this.state.setHidden([]);
+    this.changed.fire();
   }
 
   visibleItems(): TaskItem[] {
-    return applyFilter(this.items, this.state.filter(), config.myNames()).sort(compareTasks);
+    return applyFilter(this.allItems(), this.state.filter(), config.myNames()).sort(compareTasks);
   }
 
   filter(): TaskFilter {
@@ -37,10 +59,17 @@ export class TaskTreeProvider implements vscode.TreeDataProvider<TaskNode> {
     this.changed.fire();
   }
 
-  // Shown above the tree while a filter is active.
-  filterMessage(): string | undefined {
+  // Shown above the tree while a filter is active or something is hidden.
+  statusMessage(): string | undefined {
+    const parts: string[] = [];
     const filter = this.state.filter();
-    return isFiltered(filter) ? describeFilter(this.items, filter, this.visibleItems().length) : undefined;
+    if (isFiltered(filter)) {
+      parts.push(describeFilter(this.allItems(), filter, this.visibleItems().length));
+    }
+    if (this.hiddenCount() > 0) {
+      parts.push(this.hiddenCount() + " hidden");
+    }
+    return parts.length > 0 ? parts.join(" · ") : undefined;
   }
 
   groupBy(): GroupBy {
@@ -57,8 +86,13 @@ export class TaskTreeProvider implements vscode.TreeDataProvider<TaskNode> {
   }
 
   getChildren(node?: TaskNode): TaskNode[] {
-    return node ? node.children : buildTree(this.visibleItems(), this.groupBy());
+    return node ? node.children : buildTree(this.visibleItems(), this.groupBy(), rootName());
   }
+}
+
+function rootName(): string {
+  const folders = vscode.workspace.workspaceFolders || [];
+  return folders.length === 1 ? folders[0].name : "Other files";
 }
 
 function createGroupItem(node: TaskNode, groupBy: GroupBy): vscode.TreeItem {
@@ -77,7 +111,7 @@ function createGroupItem(node: TaskNode, groupBy: GroupBy): vscode.TreeItem {
     item.tooltip = node.path;
   } else if (node.kind === "folder") {
     item.iconPath = vscode.ThemeIcon.Folder;
-    item.tooltip = node.path;
+    item.tooltip = node.path || node.label;
   } else if (node.kind === "tag") {
     item.iconPath = iconFor(node.label);
   } else {

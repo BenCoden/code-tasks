@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+- Added Hide for folders and files, on hover or by right-click. Select several rows to hide them together.
+- Added an Unhide All button, shown while anything is hidden. Hidden items are remembered for each workspace.
+- Files directly in the workspace folder now sit under a folder row in the folder view.
+- Fixed the old file view staying on after updating from 0.1.
+
 ## 0.2.0
 - Added a folder view with task counts. It is the new default view.
 - Added owners, read from `{Name}`, `(Name)`, and `@Name`, with a view by owner.

@@ -14,7 +14,7 @@ export interface ModelNode<T extends TaskRecord> {
   task?: T;         // the task, or any task in the file for file nodes
 }
 
-export function buildTree<T extends TaskRecord>(tasks: T[], groupBy: GroupBy): ModelNode<T>[] {
+export function buildTree<T extends TaskRecord>(tasks: T[], groupBy: GroupBy, rootName = "Workspace"): ModelNode<T>[] {
   const sorted = tasks.slice().sort(compareTasks);
   if (groupBy === "flat") {
     return taskNodes(sorted, "flat");
@@ -23,7 +23,7 @@ export function buildTree<T extends TaskRecord>(tasks: T[], groupBy: GroupBy): M
     return buildGroups(sorted, groupBy);
   }
   const files = buildFiles(sorted, groupBy);
-  return groupBy === "folder" ? buildFolders(files) : files;
+  return groupBy === "folder" ? buildFolders(files, rootName) : files;
 }
 
 export function compareTasks(a: TaskRecord, b: TaskRecord): number {
@@ -105,7 +105,7 @@ function lastSegment(path: string): string {
   return path.substring(Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")) + 1);
 }
 
-function buildFolders<T extends TaskRecord>(files: ModelNode<T>[]): ModelNode<T>[] {
+function buildFolders<T extends TaskRecord>(files: ModelNode<T>[], rootName: string): ModelNode<T>[] {
   const root = createNode<T>("folder", "folder|", "", "");
   const folders = new Map<string, ModelNode<T>>();
   for (const file of files) {
@@ -132,7 +132,25 @@ function buildFolders<T extends TaskRecord>(files: ModelNode<T>[]): ModelNode<T>
     }
     parent.children.push(file);
   }
-  return finishFolder(root).children;
+  return groupRootFiles(finishFolder(root).children, rootName);
+}
+
+// Files directly in the workspace folder get a folder row too, so every file sits under a folder.
+function groupRootFiles<T extends TaskRecord>(nodes: ModelNode<T>[], rootName: string): ModelNode<T>[] {
+  const result: ModelNode<T>[] = [];
+  const group = createNode<T>("folder", "folder|.", rootName, "");
+  for (const node of nodes) {
+    if (node.kind === "folder") {
+      result.push(node);
+    } else {
+      group.children.push(node);
+      group.count += node.count;
+    }
+  }
+  if (group.children.length > 0) {
+    result.push(group);
+  }
+  return result;
 }
 
 // Collapses single-child folder chains into one row and puts folders before files.
