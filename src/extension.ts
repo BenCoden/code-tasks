@@ -17,8 +17,9 @@ let highlighter: Highlighter;
 let statusBar: vscode.StatusBarItem;
 let refreshTimer: ReturnType<typeof setTimeout> | undefined;
 let scanSource: vscode.CancellationTokenSource | undefined;
+let lastRevealedId: string | undefined;
 
-export function activate(context: vscode.ExtensionContext): void {
+export function activate(context: vscode.ExtensionContext): { selectedTaskIds: () => string[] } {
   provider = new TaskTreeProvider(new WorkspaceState(context.workspaceState));
   view = vscode.window.createTreeView("codeTasks.tree", { treeDataProvider: provider, showCollapseAll: true, canSelectMany: true });
   context.subscriptions.push(provider.onDidChangeTreeData(onTreeChanged));
@@ -59,13 +60,22 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.workspace.onDidSaveTextDocument(scheduleRefresh),
     vscode.workspace.onDidChangeTextDocument(onDocumentChanged),
     vscode.window.onDidChangeActiveTextEditor(onActiveEditorChanged),
+    vscode.window.onDidChangeTextEditorSelection(onEditorSelectionChanged),
     vscode.window.onDidChangeVisibleTextEditors(onVisibleEditorsChanged),
-    vscode.workspace.onDidChangeConfiguration(onConfigurationChanged)
+    vscode.workspace.onDidChangeConfiguration(onConfigurationChanged),
+    view.onDidChangeVisibility(onViewVisibilityChanged)
   );
 
   highlighter.applyAll();
   void config.clearLegacyGroupBy(context.globalState);
   void refreshNow();
+  return {
+    selectedTaskIds: function selectedTaskIds(): string[] {
+      return view.selection.map(function nodeId(node: TaskNode): string {
+        return node.id;
+      });
+    },
+  };
 }
 
 export function deactivate(): void {
@@ -117,9 +127,48 @@ function onDocumentChanged(event: vscode.TextDocumentChangeEvent): void {
 
 function onActiveEditorChanged(): void {
   highlighter.schedule();
+  revealActiveTask();
   if (config.scope() !== "workspace") {
     scheduleRefresh();
   }
+}
+
+function onEditorSelectionChanged(): void {
+  revealActiveTask();
+}
+
+function onViewVisibilityChanged(event: vscode.TreeViewVisibilityChangeEvent): void {
+  if (event.visible) {
+    lastRevealedId = undefined;
+    revealActiveTask();
+  }
+}
+
+function ignoreRevealError(): void {
+  // Tree items can be hidden or filtered out before reveal settles.
+}
+
+function revealActiveTask(): void {
+  if (!view.visible || !config.followCursor()) {
+    return;
+  }
+  const editor = vscode.window.activeTextEditor;
+  if (!editor) {
+    lastRevealedId = undefined;
+    return;
+  }
+  const relativePath = relativePathOf(editor.document.uri);
+  const line = editor.selection.active.line;
+  const node = provider.findTaskNodeAt(relativePath, line);
+  if (!node || !node.task || line >= editor.document.lineCount || node.task.lineText !== editor.document.lineAt(line).text) {
+    lastRevealedId = undefined;
+    return;
+  }
+  if (node.id === lastRevealedId) {
+    return;
+  }
+  lastRevealedId = node.id;
+  void view.reveal(node, { select: true, focus: false }).then(undefined, ignoreRevealError);
 }
 
 function onVisibleEditorsChanged(): void {
@@ -167,6 +216,7 @@ function onTreeChanged(): void {
   view.message = provider.statusMessage();
   void vscode.commands.executeCommand("setContext", "codeTasks.hasHidden", provider.hiddenCount() > 0);
   void vscode.commands.executeCommand("setContext", "codeTasks.filtered", isFiltered(provider.filter()));
+  revealActiveTask();
 }
 
 function groupByFolder(): Promise<void> { return provider.setGroupBy("folder"); }

@@ -28,6 +28,7 @@ export function labelFormat(): string { return section().get<string>("labelForma
 export function highlight(): boolean { return section().get<boolean>("highlight", true); }
 export function highlightType(): string { return section().get<string>("highlightType", "tag"); }
 export function highlightDelay(): number { return section().get<number>("highlightDelay", 500); }
+export function followCursor(): boolean { return section().get<boolean>("followCursor", true); }
 export function showBadge(): boolean { return section().get<boolean>("showBadge", true); }
 export function showStatusBar(): boolean { return section().get<boolean>("showStatusBar", true); }
 

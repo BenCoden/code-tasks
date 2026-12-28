@@ -188,3 +188,37 @@ function compareExplorer<T extends TaskRecord>(a: ModelNode<T>, b: ModelNode<T>)
   }
   return a.label.localeCompare(b.label);
 }
+
+export function findTaskNode<T extends TaskRecord>(
+  nodes: ModelNode<T>[],
+  relativePath: string,
+  line: number
+): ModelNode<T> | undefined {
+  for (const node of nodes) {
+    if (node.kind === "task" && node.task) {
+      if (node.task.relativePath === relativePath && node.task.line === line) {
+        return node;
+      }
+      continue;
+    }
+    const found = findTaskNode(node.children, relativePath, line);
+    if (found) {
+      return found;
+    }
+  }
+  return undefined;
+}
+
+export function buildParentMap<T extends TaskRecord>(
+  nodes: ModelNode<T>[],
+  parent?: ModelNode<T>,
+  map: Map<string, ModelNode<T> | undefined> = new Map()
+): Map<string, ModelNode<T> | undefined> {
+  for (const node of nodes) {
+    map.set(node.id, parent);
+    if (node.children.length > 0) {
+      buildParentMap(node.children, node, map);
+    }
+  }
+  return map;
+}

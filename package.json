@@ -399,6 +399,11 @@
           "default": true,
           "description": "Show the number of tasks added on the current branch on the activity bar icon."
         },
+        "codeTasks.followCursor": {
+          "type": "boolean",
+          "default": true,
+          "description": "Highlight the matching task in the tree as the cursor moves in the editor."
+        },
         "codeTasks.showStatusBar": {
           "type": "boolean",
           "default": true,

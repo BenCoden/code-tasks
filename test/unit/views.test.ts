@@ -4,7 +4,7 @@ import { addHidden, HiddenEntry, withoutHidden } from "../../src/hidden";
 import { TaskRecord } from "../../src/model";
 import { OwnerFormat, parseOwner } from "../../src/owner";
 import { parseText } from "../../src/parser";
-import { buildTree, ModelNode } from "../../src/treeModel";
+import { buildParentMap, buildTree, findTaskNode, ModelNode } from "../../src/treeModel";
 
 const formats: OwnerFormat[] = ["braces", "parentheses", "at"];
 
@@ -79,6 +79,18 @@ describe("tree", function () {
       };
       collect(buildTree(tasks, mode));
       assert.strictEqual(new Set(ids).size, ids.length, mode);
+    }
+  });
+
+  it("finds a task node by path and line and maps parents", function () {
+    for (const mode of ["folder", "file", "tag", "owner", "flat"] as const) {
+      const tree = buildTree(tasks, mode);
+      const parents = buildParentMap(tree);
+      const found = findTaskNode(tree, "src/Web/Controls/WCard.cs", 1);
+      assert.ok(found, mode);
+      assert.strictEqual(found.task?.tag, "BUG");
+      assert.strictEqual(parents.has(found.id), true, mode);
+      assert.strictEqual(findTaskNode(tree, "src/Web/Controls/WCard.cs", 99), undefined);
     }
   });
 });

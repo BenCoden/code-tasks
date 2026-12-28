@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Added `codeTasks.followCursor` to highlight the matching task in the tree as the editor cursor moves.
+
 ## 0.4.1
 Thanks to @elmehdibajji45-lang for both features.
 - Added Copy Path & Line and Copy as Markdown to the task context menu. Both work with several tasks selected.
