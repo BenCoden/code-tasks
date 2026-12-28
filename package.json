@@ -105,6 +105,12 @@
         "icon": "$(export)"
       },
       {
+        "command": "codeTasks.changeTag",
+        "title": "Change Tag...",
+        "category": "Code Tasks",
+        "icon": "$(tag)"
+      },
+      {
         "command": "codeTasks.groupByOwner",
         "title": "View by Owner",
         "category": "Code Tasks",
@@ -218,11 +224,20 @@
           "command": "codeTasks.hide",
           "when": "view == codeTasks.tree && viewItem =~ /^(folder|file)$/",
           "group": "1_hide@1"
+        },
+        {
+          "command": "codeTasks.changeTag",
+          "when": "view == codeTasks.tree && viewItem == task",
+          "group": "2_edit@1"
         }
       ],
       "commandPalette": [
         {
           "command": "codeTasks.hide",
+          "when": "false"
+        },
+        {
+          "command": "codeTasks.changeTag",
           "when": "false"
         }
       ]
