@@ -27,6 +27,7 @@ Show only the tasks in the solution or project being worked on.
 Act on a task without leaving the panel.
 
 - Assign or change the owner of a task ([#9](https://github.com/BenCoden/code-tasks/issues/9))
+- Show the task pop-up while moving with the keyboard ([#26](https://github.com/BenCoden/code-tasks/issues/26))
 
 ### 0.7: Age, priority, and links
 
