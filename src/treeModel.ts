@@ -10,6 +10,7 @@ export interface ModelNode<T extends TaskRecord> {
   label: string;
   path: string;     // relative path for folders and files
   count: number;    // number of tasks at or below this node
+  newCount: number; // how many of those were added on the current branch
   children: ModelNode<T>[];
   task?: T;         // the task, or any task in the file for file nodes
 }
@@ -32,7 +33,15 @@ export function compareTasks(a: TaskRecord, b: TaskRecord): number {
 }
 
 function createNode<T extends TaskRecord>(kind: GroupKind, id: string, label: string, path: string): ModelNode<T> {
-  return { kind: kind, id: id, label: label, path: path, count: 0, children: [] };
+  return { kind: kind, id: id, label: label, path: path, count: 0, newCount: 0, children: [] };
+}
+
+function countNew(tasks: TaskRecord[]): number {
+  let count = 0;
+  for (const task of tasks) {
+    count += task.isNew ? 1 : 0;
+  }
+  return count;
 }
 
 function taskNodes<T extends TaskRecord>(tasks: T[], prefix: string): ModelNode<T>[] {
@@ -41,6 +50,7 @@ function taskNodes<T extends TaskRecord>(tasks: T[], prefix: string): ModelNode<
     const id = prefix + "|" + task.relativePath + "|" + task.line + "|" + task.column;
     const node = createNode<T>("task", id, task.message, task.relativePath);
     node.count = 1;
+    node.newCount = task.isNew ? 1 : 0;
     node.task = task;
     nodes.push(node);
   }
@@ -64,6 +74,7 @@ function buildGroups<T extends TaskRecord>(tasks: T[], kind: "tag" | "owner"): M
     const node = createNode<T>(kind, kind + "|" + key, label, "");
     node.children = taskNodes(list, node.id);
     node.count = list.length;
+    node.newCount = countNew(list);
     node.task = list[0];
     nodes.push(node);
   }
@@ -95,6 +106,7 @@ function buildFiles<T extends TaskRecord>(tasks: T[], prefix: string): ModelNode
     const node = createNode<T>("file", prefix + "|file|" + path, lastSegment(path), path);
     node.children = taskNodes(list, node.id);
     node.count = list.length;
+    node.newCount = countNew(list);
     node.task = list[0];
     nodes.push(node);
   }
@@ -125,6 +137,7 @@ function buildFolders<T extends TaskRecord>(files: ModelNode<T>[], rootName: str
           parent.children.push(folder);
         }
         folder.count += file.count;
+        folder.newCount += file.newCount;
         parent = folder;
       }
       start = match.index + 1;
@@ -145,6 +158,7 @@ function groupRootFiles<T extends TaskRecord>(nodes: ModelNode<T>[], rootName: s
     } else {
       group.children.push(node);
       group.count += node.count;
+      group.newCount += node.newCount;
     }
   }
   if (group.children.length > 0) {

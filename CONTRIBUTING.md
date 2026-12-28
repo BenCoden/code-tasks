@@ -1,6 +1,6 @@
 # Contributing
 
-Issues and pull requests are welcome. For anything larger than a small fix, open an issue first so the design can be agreed before code is written.
+Issues and pull requests are welcome. See the [roadmap](ROADMAP.md) for what is planned. For anything larger than a small fix, open an issue first so the design can be agreed before code is written.
 
 ## Set Up
 

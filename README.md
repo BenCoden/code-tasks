@@ -13,7 +13,7 @@ Find `TODO`, `FIXME`, `BUG`, `HACK`, `NOTE`, and Markdown checkbox comments acro
 - **My Tasks**: one click shows only the tasks assigned to you.
 - **Highlights** for each tag in open editors, with overview-ruler marks.
 - **Go to Next/Previous Task** and **Export** to Markdown or JSON. Both follow the active filter.
-- **Counts** on the activity-bar badge and in the status bar. These count every task, even while a filter is active.
+- **New on this branch**: tasks you added since the branch split off, including uncommitted ones, get a green icon and a "new" label. The branch button shows only those, and the activity bar and status bar count only those.
 - **Scope**: the whole workspace, open files only, or the current file.
 
 ## Settings
@@ -27,11 +27,16 @@ Find `TODO`, `FIXME`, `BUG`, `HACK`, `NOTE`, and Markdown checkbox comments acro
 | `codeTasks.scope` | `workspace` | `workspace`, `openFiles`, `currentFile` |
 | `codeTasks.groupBy` | `folder` | Default view: `folder`, `file`, `tag`, `owner`, `flat` |
 | `codeTasks.ownerFormats` | `braces, parentheses, at` | Owner styles to read: `{Name}`, `(Name)`, `@Name` |
+| `codeTasks.baseBranch` | detected | Branch to compare with, such as `develop` |
 | `codeTasks.myNames` | empty | Your names in tasks, used by My Tasks |
 | `codeTasks.labelFormat` | `${message}` | Placeholders: `${message}`, `${owner}`, `${tag}`, `${after}`, `${before}`, `${line}`, `${column}`, `${filename}` |
 | `codeTasks.highlight` / `highlightType` / `highlightDelay` | `true` / `tag` / `500` | Editor highlighting |
 | `codeTasks.tagStyles` | colors and icons for each tag | `foreground`, `background`, `rulerColor`, `icon` (codicon) |
-| `codeTasks.showBadge` / `showStatusBar` | `true` | Counts |
+| `codeTasks.showBadge` / `showStatusBar` | `true` | Count of tasks new on this branch |
+
+## Roadmap
+
+See [ROADMAP.md](https://github.com/BenCoden/code-tasks/blob/master/ROADMAP.md) for what is planned.
 
 ## Development
 

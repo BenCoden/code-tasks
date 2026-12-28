@@ -13,17 +13,32 @@ export class TaskTreeProvider implements vscode.TreeDataProvider<TaskNode> {
   private readonly changed = new vscode.EventEmitter<void>();
   readonly onDidChangeTreeData = this.changed.event;
   private items: TaskItem[] = [];
+  private base: string | undefined;
 
   constructor(private readonly state: WorkspaceState) {}
 
-  setItems(items: TaskItem[]): void {
+  setItems(items: TaskItem[], base: string | undefined): void {
     this.items = items;
+    this.base = base;
     this.changed.fire();
   }
 
   // Every task except those in hidden folders and files.
   allItems(): TaskItem[] {
     return withoutHidden(this.items, this.state.hidden());
+  }
+
+  // The branch that new tasks are measured against, or undefined without git.
+  baseBranch(): string | undefined {
+    return this.base;
+  }
+
+  newCount(): number {
+    let count = 0;
+    for (const item of this.allItems()) {
+      count += item.isNew ? 1 : 0;
+    }
+    return count;
   }
 
   hiddenCount(): number {
@@ -82,7 +97,10 @@ export class TaskTreeProvider implements vscode.TreeDataProvider<TaskNode> {
   }
 
   getTreeItem(node: TaskNode): vscode.TreeItem {
-    return node.kind === "task" ? createTaskItem(node, this.groupBy()) : createGroupItem(node, this.groupBy());
+    if (node.kind === "task") {
+      return createTaskItem(node, this.groupBy(), this.filter().branch);
+    }
+    return createGroupItem(node, this.groupBy(), this.filter().branch);
   }
 
   getChildren(node?: TaskNode): TaskNode[] {
@@ -95,15 +113,16 @@ function rootName(): string {
   return folders.length === 1 ? folders[0].name : "Other files";
 }
 
-function createGroupItem(node: TaskNode, groupBy: GroupBy): vscode.TreeItem {
+function createGroupItem(node: TaskNode, groupBy: GroupBy, branchOnly: boolean): vscode.TreeItem {
   // Files start closed in the folder view so the folder structure is easy to scan.
-  const closed = node.kind === "file" && groupBy === "folder";
+  // Tasks new on the branch are few, so everything starts open when only those are shown.
+  const closed = node.kind === "file" && groupBy === "folder" && !branchOnly;
   const item = new vscode.TreeItem(
     node.label,
     closed ? vscode.TreeItemCollapsibleState.Collapsed : vscode.TreeItemCollapsibleState.Expanded
   );
-  item.id = node.id;
-  item.description = String(node.count);
+  item.id = branchOnly ? "branch|" + node.id : node.id;
+  item.description = String(node.count) + (node.newCount > 0 && !branchOnly ? " · " + node.newCount + " new" : "");
   item.contextValue = node.kind;
   if (node.kind === "file" && node.task) {
     item.resourceUri = node.task.uri;
@@ -120,7 +139,7 @@ function createGroupItem(node: TaskNode, groupBy: GroupBy): vscode.TreeItem {
   return item;
 }
 
-function createTaskItem(node: TaskNode, groupBy: GroupBy): vscode.TreeItem {
+function createTaskItem(node: TaskNode, groupBy: GroupBy, branchOnly: boolean): vscode.TreeItem {
   const task = node.task as TaskItem;
   const filename = task.relativePath.replace(/^.*[\\/]/, "");
   const label = formatLabel(config.labelFormat(), {
@@ -135,8 +154,8 @@ function createTaskItem(node: TaskNode, groupBy: GroupBy): vscode.TreeItem {
   });
   const item = new vscode.TreeItem(label.length > 0 ? label : task.tag, vscode.TreeItemCollapsibleState.None);
   item.id = node.id;
-  item.iconPath = iconFor(task.tag);
-  item.description = describeTask(task, groupBy, filename);
+  item.iconPath = iconFor(task.tag, task.isNew);
+  item.description = describeTask(task, groupBy, filename, branchOnly);
   item.tooltip = task.relativePath + ":" + (task.line + 1) + "\n" + task.lineText.trim();
   item.accessibilityInformation = { label: task.tag + " " + label + ", " + item.description };
   item.contextValue = "task";
@@ -149,8 +168,11 @@ function createTaskItem(node: TaskNode, groupBy: GroupBy): vscode.TreeItem {
   return item;
 }
 
-function describeTask(task: TaskItem, groupBy: GroupBy, filename: string): string {
+function describeTask(task: TaskItem, groupBy: GroupBy, filename: string, branchOnly: boolean): string {
   const parts: string[] = [];
+  if (task.isNew && !branchOnly) {
+    parts.push("new");
+  }
   if (task.owner.length > 0 && groupBy !== "owner") {
     parts.push(task.owner);
   }
@@ -159,10 +181,12 @@ function describeTask(task: TaskItem, groupBy: GroupBy, filename: string): strin
   return parts.join(" · ");
 }
 
-function iconFor(tag: string): vscode.ThemeIcon {
+function iconFor(tag: string, isNew = false): vscode.ThemeIcon {
+  // The same green that VS Code uses for added files.
+  const color = isNew ? new vscode.ThemeColor("gitDecoration.addedResourceForeground") : undefined;
   const style = config.tagStyles()[tag];
   if (style && style.icon) {
-    return new vscode.ThemeIcon(style.icon);
+    return new vscode.ThemeIcon(style.icon, color);
   }
-  return new vscode.ThemeIcon(tag === "[x]" ? "pass" : "circle-outline");
+  return new vscode.ThemeIcon(tag === "[x]" ? "pass" : "circle-outline", color);
 }

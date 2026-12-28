@@ -4,7 +4,7 @@ import { emptyFilter, Facet, facetValues, isFiltered, labelsFor, TaskFilter } fr
 import { TaskTreeProvider } from "./tree";
 import { ownerKey } from "./owner";
 
-type MenuAction = Facet | "text" | "mine" | "clear";
+type MenuAction = Facet | "text" | "mine" | "branch" | "clear";
 
 interface MenuItem extends vscode.QuickPickItem {
   action: MenuAction;
@@ -32,6 +32,8 @@ export async function showFilterMenu(provider: TaskTreeProvider): Promise<void> 
       await promptText(provider);
     } else if (choice.action === "mine") {
       await toggleMyTasks(provider);
+    } else if (choice.action === "branch") {
+      await toggleBranchOnly(provider);
     } else {
       await pickValues(provider, choice.action);
     }
@@ -45,12 +47,18 @@ function menuItems(provider: TaskTreeProvider): MenuItem[] {
     { label: "$(person) Owner", description: summary(provider, "owners"), action: "owners" },
     { label: "$(file-code) File extension", description: summary(provider, "extensions"), action: "extensions" },
     { label: "$(search) Text", description: filter.text.length > 0 ? "\"" + filter.text + "\"" : "Any", action: "text" },
-    { label: "$(account) My tasks", description: filter.mine ? "On" : "Off", action: "mine" }
+    { label: "$(account) My tasks", description: filter.mine ? "On" : "Off", action: "mine" },
+    { label: "$(git-branch) New on this branch", description: branchSummary(provider), action: "branch" }
   ];
   if (isFiltered(filter)) {
     items.push({ label: "$(clear-all) Clear all filters", action: "clear" });
   }
   return items;
+}
+
+function branchSummary(provider: TaskTreeProvider): string {
+  const base = provider.baseBranch();
+  return (provider.filter().branch ? "On" : "Off") + (base ? ", " + provider.newCount() + " since " + base : "");
 }
 
 function summary(provider: TaskTreeProvider, facet: Facet): string {
@@ -105,6 +113,17 @@ function titleFor(facet: Facet): string {
     return "Filter by Tag";
   }
   return facet === "owners" ? "Filter by Owner" : "Filter by File Extension";
+}
+
+export async function toggleBranchOnly(provider: TaskTreeProvider): Promise<void> {
+  const filter = provider.filter();
+  if (!filter.branch && !provider.baseBranch()) {
+    void vscode.window.showInformationMessage(
+      "Code Tasks couldn't find a branch to compare with. Check that this folder is in a git repository and that codeTasks.baseBranch, if set, exists."
+    );
+    return;
+  }
+  await provider.setFilter({ ...filter, branch: !filter.branch });
 }
 
 export async function toggleMyTasks(provider: TaskTreeProvider): Promise<void> {

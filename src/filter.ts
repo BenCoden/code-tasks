@@ -10,6 +10,7 @@ export interface TaskFilter {
   owners: string[];      // owner keys; an empty string means unassigned
   extensions: string[];  // lower case with the dot; an empty string means no extension
   mine: boolean;
+  branch: boolean;       // only tasks added on the current branch
 }
 
 export interface FacetValue {
@@ -19,12 +20,12 @@ export interface FacetValue {
 }
 
 export function emptyFilter(): TaskFilter {
-  return { text: "", tags: [], owners: [], extensions: [], mine: false };
+  return { text: "", tags: [], owners: [], extensions: [], mine: false, branch: false };
 }
 
 export function isFiltered(filter: TaskFilter): boolean {
   return filter.text.length > 0 || filter.tags.length > 0 || filter.owners.length > 0
-    || filter.extensions.length > 0 || filter.mine;
+    || filter.extensions.length > 0 || filter.mine || filter.branch;
 }
 
 export function extensionOf(relativePath: string): string {
@@ -63,6 +64,9 @@ export function matchesFilter(task: TaskRecord, filter: TaskFilter, myNames: str
     if (facet !== ignore && selected.length > 0 && !selected.includes(facetKey(task, facet))) {
       return false;
     }
+  }
+  if (filter.branch && !task.isNew) {
+    return false;
   }
   return !filter.mine || isMine(task, myNames);
 }
@@ -121,6 +125,9 @@ function compareFacetValues(a: FacetValue, b: FacetValue): number {
 
 export function describeFilter(tasks: TaskRecord[], filter: TaskFilter, visible: number): string {
   const parts: string[] = [];
+  if (filter.branch) {
+    parts.push("New on this branch");
+  }
   if (filter.mine) {
     parts.push("My tasks");
   }

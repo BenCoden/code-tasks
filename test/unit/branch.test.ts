@@ -1,0 +1,84 @@
+import * as assert from "node:assert";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { BranchChanges, isAdded, parseAddedLines, readBranchChanges } from "../../src/branch";
+
+describe("diff parsing", function () {
+  it("reads added lines and ignores moved or re-indented ones", function () {
+    const diff = [
+      "diff --git a/x y.cs b/x y.cs", "--- a/x y.cs\t", "+++ b/x y.cs\t",
+      "@@ -2 +1,0 @@", "-// TODO moved",
+      "@@ -5,0 +5,3 @@ class A", "+// TODO new", "+  // TODO moved\r", "+++ counter",
+      "diff --git a/gone.cs b/gone.cs", "--- a/gone.cs", "+++ /dev/null", "@@ -1 +0,0 @@", "-bye"
+    ].join("\n");
+    const lines = parseAddedLines(diff).lines;
+    assert.deepStrictEqual(Array.from(lines.keys()), ["x y.cs"]);
+    assert.deepStrictEqual(Array.from(lines.get("x y.cs") || []), [[4, "// TODO new"], [6, "++ counter"]]);
+  });
+});
+
+describe("branch changes", function () {
+  this.timeout(30000);
+  let repo = "";
+
+  function git(...args: string[]): void {
+    execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", ...args], { cwd: repo, stdio: "ignore" });
+  }
+
+  function commit(path: string, text: string): void {
+    writeFileSync(join(repo, path), text);
+    git("add", "-A");
+    git("commit", "-m", path);
+  }
+
+  async function read(base = "", folder = repo): Promise<BranchChanges> {
+    const changes = await readBranchChanges(folder, base, "git");
+    assert.ok(changes);
+    return changes;
+  }
+
+  before(function () {
+    repo = mkdtempSync(join(tmpdir(), "code-tasks-"));
+    git("init");
+    git("checkout", "-b", "main");
+    mkdirSync(join(repo, "src"));
+    commit("src/a.cs", "// TODO old\n");
+    git("checkout", "-b", "develop");
+    commit("src/dev.cs", "// TODO from develop\n");
+    git("checkout", "-b", "feature/x");
+    commit("src/a.cs", "// TODO old\n// TODO committed\n");
+    writeFileSync(join(repo, "src/a.cs"), "// TODO old\n// TODO committed\n// TODO unsaved\n");
+    writeFileSync(join(repo, "src/new.cs"), "// TODO untracked\n");
+  });
+
+  after(function () {
+    rmSync(repo, { recursive: true, force: true, maxRetries: 5 });
+  });
+
+  it("compares with the nearest main branch, including uncommitted and untracked work", async function () {
+    const changes = await read();
+    assert.strictEqual(changes.base, "develop");
+    assert.strictEqual(isAdded(changes, "src/a.cs", 0, "// TODO old"), false);
+    assert.strictEqual(isAdded(changes, "src/a.cs", 1, "// TODO committed"), true);
+    assert.strictEqual(isAdded(changes, "src\\a.cs", 2, "// TODO unsaved"), true);
+    assert.strictEqual(isAdded(changes, "src/new.cs", 0, "// TODO untracked"), true);
+    assert.strictEqual(isAdded(changes, "src/dev.cs", 0, "// TODO from develop"), false);
+  });
+
+  it("uses the configured branch", async function () {
+    const changes = await read("main");
+    assert.strictEqual(isAdded(changes, "src/dev.cs", 0, "// TODO from develop"), true);
+    assert.strictEqual(await readBranchChanges(repo, "missing", "git"), undefined);
+  });
+
+  it("works when a subfolder of the repository is open", async function () {
+    assert.strictEqual(isAdded(await read("", join(repo, "src")), "a.cs", 1, "// TODO committed"), true);
+  });
+
+  it("returns nothing outside a repository or without git", async function () {
+    assert.strictEqual(await readBranchChanges(tmpdir(), "", "git"), undefined);
+    assert.strictEqual(await readBranchChanges(repo, "", "no-such-git"), undefined);
+  });
+});

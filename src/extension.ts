@@ -4,7 +4,8 @@ import { relativePathOf, scan } from "./scanner";
 import { TaskNode, TaskTreeProvider } from "./tree";
 import { WorkspaceState } from "./state";
 import { emptyFilter, isFiltered } from "./filter";
-import { chooseMyNames, showFilterMenu, toggleMyTasks } from "./filterMenu";
+import { markNewTasks } from "./branchMarker";
+import { chooseMyNames, showFilterMenu, toggleBranchOnly, toggleMyTasks } from "./filterMenu";
 import { Highlighter } from "./highlighter";
 import { TaskItem } from "./model";
 
@@ -30,6 +31,7 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("codeTasks.groupByFolder", groupByFolder),
     vscode.commands.registerCommand("codeTasks.groupByOwner", groupByOwner),
     vscode.commands.registerCommand("codeTasks.myTasks", toggleMine),
+    vscode.commands.registerCommand("codeTasks.branchOnly", toggleBranch),
     vscode.commands.registerCommand("codeTasks.setMyNames", editMyNames),
     vscode.commands.registerCommand("codeTasks.groupByFile", groupByFile),
     vscode.commands.registerCommand("codeTasks.groupByTag", groupByTag),
@@ -44,9 +46,9 @@ export function activate(context: vscode.ExtensionContext): void {
   );
 
   const watcher = vscode.workspace.createFileSystemWatcher("**/*");
-  watcher.onDidCreate(scheduleRefresh);
-  watcher.onDidDelete(scheduleRefresh);
-  watcher.onDidChange(scheduleRefresh);
+  watcher.onDidCreate(onFileEvent);
+  watcher.onDidDelete(onFileEvent);
+  watcher.onDidChange(onFileEvent);
   context.subscriptions.push(
     watcher,
     vscode.workspace.onDidSaveTextDocument(scheduleRefresh),
@@ -73,11 +75,19 @@ async function refreshNow(): Promise<void> {
   }
   const source = new vscode.CancellationTokenSource();
   scanSource = source;
-  const items = await scan(source.token);
+  const result = await markNewTasks(scan(source.token));
   if (source.token.isCancellationRequested) {
     return;
   }
-  provider.setItems(items);
+  provider.setItems(result.items, result.base);
+}
+
+// Inside .git, only a commit, fetch, or branch switch can change which tasks are new.
+function onFileEvent(uri: vscode.Uri): void {
+  const inside = /[\\/]\.git[\\/](.*)$/.exec(uri.fsPath);
+  if (inside === null || /^(HEAD|packed-refs|refs[\\/].*)$/.test(inside[1])) {
+    scheduleRefresh();
+  }
 }
 
 function scheduleRefresh(): void {
@@ -133,29 +143,22 @@ function isVisible(document: vscode.TextDocument): boolean {
   return false;
 }
 
-function updateCounts(items: TaskItem[]): void {
-  view.badge = config.showBadge() && items.length > 0
-    ? { value: items.length, tooltip: items.length + " tasks" }
-    : undefined;
-  if (!config.showStatusBar() || items.length === 0) {
+// The badge and status bar count only tasks added on the current branch.
+function updateCounts(): void {
+  const count = provider.newCount();
+  const summary = count + (count === 1 ? " task" : " tasks") + " new since " + provider.baseBranch();
+  view.badge = config.showBadge() && count > 0 ? { value: count, tooltip: summary } : undefined;
+  if (!config.showStatusBar() || count === 0) {
     statusBar.hide();
     return;
   }
-  const counts = new Map<string, number>();
-  for (const item of items) {
-    counts.set(item.tag, (counts.get(item.tag) || 0) + 1);
-  }
-  const parts: string[] = [];
-  for (const [tag, count] of counts) {
-    parts.push(tag + ": " + count);
-  }
-  statusBar.text = "$(checklist) " + parts.join("  ");
-  statusBar.tooltip = "Code Tasks";
+  statusBar.text = "$(checklist) " + count + " new";
+  statusBar.tooltip = "Code Tasks: " + summary;
   statusBar.show();
 }
 
 function onTreeChanged(): void {
-  updateCounts(provider.allItems());
+  updateCounts();
   view.message = provider.statusMessage();
   void vscode.commands.executeCommand("setContext", "codeTasks.hasHidden", provider.hiddenCount() > 0);
   void vscode.commands.executeCommand("setContext", "codeTasks.filtered", isFiltered(provider.filter()));
@@ -178,6 +181,7 @@ async function hideNodes(node?: TaskNode, selected?: TaskNode[]): Promise<void> 
 function unhideAll(): Promise<void> { return provider.unhideAll(); }
 
 function clearFilter(): Promise<void> { return provider.setFilter(emptyFilter()); }
+function toggleBranch(): Promise<void> { return toggleBranchOnly(provider); }
 function toggleMine(): Promise<void> { return toggleMyTasks(provider); }
 
 async function editMyNames(): Promise<void> {

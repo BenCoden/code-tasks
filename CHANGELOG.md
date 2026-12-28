@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+- Tasks added on the current branch are marked "new" with a green icon, and folders and files show how many they contain.
+- Added Toggle New on This Branch to show only those tasks.
+- The activity bar badge and status bar now count only tasks added on the current branch, and disappear when there are none.
+- Added `codeTasks.baseBranch` for choosing the branch to compare with.
+
 ## 0.3.0
 - Added Hide for folders and files, on hover or by right-click. Select several rows to hide them together.
 - Added an Unhide All button, shown while anything is hidden. Hidden items are remembered for each workspace.

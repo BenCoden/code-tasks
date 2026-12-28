@@ -54,3 +54,13 @@ export async function clearLegacyGroupBy(memory: vscode.Memento): Promise<void> 
   }
   await memory.update(key, true);
 }
+
+export function baseBranch(folder: vscode.Uri): string {
+  return vscode.workspace.getConfiguration(SECTION, folder).get<string>("baseBranch", "").trim();
+}
+
+// Uses the same git as VS Code when a path is set.
+export function gitPath(): string {
+  const value = vscode.workspace.getConfiguration("git").get<string | string[] | null>("path");
+  return typeof value === "string" && value.length > 0 ? value : "git";
+}

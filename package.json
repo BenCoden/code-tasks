@@ -2,7 +2,7 @@
   "name": "code-tasks",
   "displayName": "Code Tasks",
   "description": "Find TODO, FIXME, and BUG comments across your workspace, browse them in a tree, and highlight them in the editor.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "publisher": "bencoden",
   "license": "MIT",
   "repository": {
@@ -132,6 +132,12 @@
         "title": "Unhide All",
         "category": "Code Tasks",
         "icon": "$(eye)"
+      },
+      {
+        "command": "codeTasks.branchOnly",
+        "title": "Toggle New on This Branch",
+        "category": "Code Tasks",
+        "icon": "$(git-branch)"
       }
     ],
     "menus": {
@@ -152,14 +158,19 @@
           "group": "navigation@3"
         },
         {
-          "command": "codeTasks.myTasks",
+          "command": "codeTasks.branchOnly",
           "when": "view == codeTasks.tree",
           "group": "navigation@4"
         },
         {
-          "command": "codeTasks.refresh",
+          "command": "codeTasks.myTasks",
           "when": "view == codeTasks.tree",
           "group": "navigation@5"
+        },
+        {
+          "command": "codeTasks.refresh",
+          "when": "view == codeTasks.tree",
+          "group": "navigation@6"
         },
         {
           "command": "codeTasks.groupByFolder",
@@ -341,12 +352,12 @@
         "codeTasks.showBadge": {
           "type": "boolean",
           "default": true,
-          "description": "Show the task count on the activity bar."
+          "description": "Show the number of tasks added on the current branch on the activity bar icon."
         },
         "codeTasks.showStatusBar": {
           "type": "boolean",
           "default": true,
-          "description": "Show tag counts in the status bar."
+          "description": "Show the number of tasks added on the current branch in the status bar."
         },
         "codeTasks.ownerFormats": {
           "type": "array",
@@ -373,6 +384,12 @@
           },
           "default": [],
           "description": "Owner names that belong to you, used by Toggle My Tasks."
+        },
+        "codeTasks.baseBranch": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "description": "Branch to compare with when finding tasks added on the current branch, for example develop. Leave empty to detect it."
         }
       }
     }

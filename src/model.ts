@@ -3,6 +3,7 @@ import { TaskMatch } from "./parser";
 
 export interface TaskRecord extends TaskMatch {
   relativePath: string;  // starts with the workspace folder name in multi-root workspaces
+  isNew?: boolean;       // added on the current branch
 }
 
 export interface TaskItem extends TaskRecord {
