@@ -187,7 +187,11 @@ async function changeTaskTag(node?: TaskNode): Promise<void> {
     return;
   }
   const task = node.task;
-  const choices = config.parserOptions().tags.filter((tag) => tag.toLowerCase() !== task.tag.toLowerCase());
+  const currentLower = task.tag.toLowerCase();
+  function isOtherTag(tag: string): boolean {
+    return tag.toLowerCase() !== currentLower;
+  }
+  const choices = config.parserOptions().tags.filter(isOtherTag);
   if (choices.length === 0) {
     return;
   }
@@ -198,6 +202,11 @@ async function changeTaskTag(node?: TaskNode): Promise<void> {
     return;
   }
   const document = await vscode.workspace.openTextDocument(task.uri);
+  if (task.line < 0 || task.line >= document.lineCount) {
+    void vscode.window.showWarningMessage("Task tag has moved; refreshing tasks.");
+    void refreshNow();
+    return;
+  }
   const line = document.lineAt(task.line);
   const updated = replaceTaskTag(line.text, task.column, task.tag, picked);
   if (updated === null) {
@@ -205,10 +214,16 @@ async function changeTaskTag(node?: TaskNode): Promise<void> {
     void refreshNow();
     return;
   }
+  const wasClean = !document.isDirty;
   const edit = new vscode.WorkspaceEdit();
   edit.replace(task.uri, line.range, updated);
-  await vscode.workspace.applyEdit(edit);
-  await document.save();
+  const applied = await vscode.workspace.applyEdit(edit);
+  if (!applied) {
+    return;
+  }
+  if (wasClean) {
+    await document.save();
+  }
   void refreshNow();
 }
 

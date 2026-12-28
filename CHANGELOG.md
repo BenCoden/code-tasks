@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Added Change Tag... to the task context menu.
+
 ## 0.4.0
 - Tasks added on the current branch are marked "new" with a green icon, and folders and files show how many they contain.
 - Added Toggle New on This Branch to show only those tasks.
