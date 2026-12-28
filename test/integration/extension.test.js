@@ -165,4 +165,37 @@ describe("extension", function () {
     editor.selection = new vscode.Selection(2, 0, 2, 0);
     assert.ok(await waitForSelection(api, "a.js|2|"));
   });
+
+  it("navigates Next and Previous in file and line order even when a task has priority", async function () {
+    const folder = vscode.workspace.workspaceFolders[0].uri;
+    const file = vscode.Uri.joinPath(folder, "priority-nav.js");
+    fs.writeFileSync(
+      file.fsPath,
+      ["// TODO first", "// TODO second", "// TODO! third", "// TODO fourth"].join("\n") + "\n"
+    );
+    try {
+      await vscode.commands.executeCommand("codeTasks.refresh");
+      await vscode.window.showTextDocument(file, { selection: new vscode.Range(0, 0, 0, 0) });
+
+      await vscode.commands.executeCommand("codeTasks.next");
+      assert.strictEqual(vscode.window.activeTextEditor.selection.active.line, 1);
+
+      await vscode.commands.executeCommand("codeTasks.next");
+      assert.strictEqual(vscode.window.activeTextEditor.selection.active.line, 2);
+
+      await vscode.commands.executeCommand("codeTasks.next");
+      assert.strictEqual(vscode.window.activeTextEditor.selection.active.line, 3);
+
+      await vscode.commands.executeCommand("codeTasks.previous");
+      assert.strictEqual(vscode.window.activeTextEditor.selection.active.line, 2);
+
+      await vscode.commands.executeCommand("codeTasks.previous");
+      assert.strictEqual(vscode.window.activeTextEditor.selection.active.line, 1);
+    } finally {
+      if (fs.existsSync(file.fsPath)) {
+        fs.unlinkSync(file.fsPath);
+      }
+      await vscode.commands.executeCommand("codeTasks.refresh");
+    }
+  });
 });

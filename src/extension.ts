@@ -426,7 +426,7 @@ function goNext(): Promise<void> { return jump(1); }
 function goPrevious(): Promise<void> { return jump(-1); }
 
 async function jump(direction: number): Promise<void> {
-  const items = provider.visibleItems();
+  const items = provider.navigationItems();
   if (items.length === 0) {
     return;
   }

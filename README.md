@@ -8,6 +8,7 @@ Find `TODO`, `FIXME`, `BUG`, `HACK`, `NOTE`, and Markdown checkbox comments acro
 
 - **Folder view** in the activity bar: folders, then files, then tasks, with a count on every row. You can also view by file, tag, or owner, or as a flat list.
 - **Owners**: `TODO {OwnerA}`, `TODO(OwnerA)`, and `TODO @OwnerA` all assign a task to OwnerA. Upper and lower case count as the same person.
+- **Priority markers**: `TODO!`, `P1`/`P2`/`P3`, or `[P1]`–`[P3]` mark high-priority tasks and sort them to the top of the tree while Next/Previous navigation still follows file and line order.
 - **Filter menu**: combine tag, owner, file extension, and text. The active filter shows above the tree, and each workspace remembers its filter and view.
 - **Hide** a folder or file by hovering over it or right-clicking. Hidden items stay hidden in every view, the counts, and exports until you click **Unhide All**.
 - **Right-click a task** to copy its path and line, copy it as Markdown, change its tag, or assign an owner. Changing a tag or owner edits the comment in your file.

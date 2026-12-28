@@ -1,6 +1,7 @@
 // Pure parsing logic with no VS Code dependency, so it can be unit tested.
 
 import { OwnerFormat, parseOwner } from "./owner";
+import { parseBangPriority, parsePriorityMarker, TaskPriority } from "./priority";
 
 export interface TaskMatch {
   line: number;      // zero-based
@@ -10,6 +11,7 @@ export interface TaskMatch {
   after: string;     // text after the tag, trimmed
   owner: string;     // empty when no owner is named
   message: string;   // "after" without the owner
+  priority: TaskPriority; // 0 = normal, 1 = highest (TODO! / P1)
   lineText: string;
 }
 
@@ -76,8 +78,20 @@ export function parseText(text: string, options: ParserOptions): TaskMatch[] {
     const tagOffset = match[0].lastIndexOf(tagText);
     const column = match.index + tagOffset;
     const tag = canonicalTag(tagText, options.tags, options.caseSensitive);
-    const after = cleanAfter(lineText.substring(column + tagText.length));
-    const owned = parseOwner(after, options.ownerFormats || []);
+    const bang = parseBangPriority(lineText.substring(column + tagText.length));
+    const after = cleanAfter(bang.text);
+    const ownerFormats = options.ownerFormats || [];
+    const leadingMarker = parsePriorityMarker(after);
+    const owned = parseOwner(leadingMarker.priority > 0 ? leadingMarker.text : after, ownerFormats);
+    const trailingMarker = leadingMarker.priority > 0
+      ? { priority: 0 as TaskPriority, text: owned.message }
+      : parsePriorityMarker(owned.message);
+    const priority: TaskPriority =
+      bang.priority > 0
+        ? bang.priority
+        : leadingMarker.priority > 0
+          ? leadingMarker.priority
+          : trailingMarker.priority;
     results.push({
       line: lineIndex,
       column: column,
@@ -85,7 +99,8 @@ export function parseText(text: string, options: ParserOptions): TaskMatch[] {
       before: lineText.substring(0, column).trim(),
       after: after,
       owner: owned.owner,
-      message: owned.message,
+      message: trailingMarker.text,
+      priority: priority,
       lineText: lineText
     });
   }

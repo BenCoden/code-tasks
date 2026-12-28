@@ -101,4 +101,19 @@ describe("task owner assignment", () => {
       "// TODO {Owner One}: fix"
     );
   });
+
+  it("preserves trailing ! priority markers when assigning or replacing an owner", () => {
+    assert.equal(
+      replaceTaskOwner("// TODO! fix", 3, "TODO", "OwnerB", allFormats, "braces"),
+      "// TODO! {OwnerB} fix"
+    );
+    assert.equal(
+      replaceTaskOwner("// TODO! {OwnerA}: fix", 3, "TODO", "OwnerB", allFormats, "braces"),
+      "// TODO! {OwnerB}: fix"
+    );
+    assert.equal(
+      replaceTaskOwner("// TODO! {OwnerA}: fix", 3, "TODO", "", allFormats, "braces"),
+      "// TODO!: fix"
+    );
+  });
 });

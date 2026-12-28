@@ -121,8 +121,10 @@ export function replaceTaskOwner(
     return null;
   }
   const trimmedOwner = newOwner.trim();
-  const prefix = lineText.slice(0, end);
-  const rest = lineText.slice(end);
+  const bangMatch = /^(!+)/.exec(lineText.slice(end));
+  const bang = bangMatch ? bangMatch[1] : "";
+  const prefix = lineText.slice(0, end) + bang;
+  const rest = lineText.slice(end + bang.length);
   const sepMatch = /^(\s*[:\-]?\s*)/.exec(rest);
   const sep = sepMatch ? sepMatch[1] : "";
   const afterSep = rest.slice(sep.length);

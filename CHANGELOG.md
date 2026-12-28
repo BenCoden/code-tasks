@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Added priority marker support (`TODO!`, `P1`, `P2`, `P3`), sorting priority tasks to the top.
+
 ## 0.4.2
 Thanks to @elmehdibajji45-lang for both features.
 - Added `codeTasks.followCursor` to highlight the matching task in the tree as the editor cursor moves.
