@@ -3,9 +3,9 @@ import { replaceTaskTag } from "../../src/taskTag";
 
 describe("task tag replacement", () => {
   it("replaces a tag at the exact column while preserving comment syntax and owner", () => {
-    const line = "  // TODO(Alice): fix retry backoff";
+    const line = "  // TODO(OwnerA): fix retry backoff";
     const updated = replaceTaskTag(line, 5, "TODO", "FIXME");
-    assert.equal(updated, "  // FIXME(Alice): fix retry backoff");
+    assert.equal(updated, "  // FIXME(OwnerA): fix retry backoff");
   });
 
   it("handles markdown checkbox tags and case-insensitive matches", () => {

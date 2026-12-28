@@ -92,7 +92,7 @@ describe("extension", function () {
   });
 
   it("copies several tasks", async function () {
-    const node = { kind: "task", task: { tag: "TODO", message: "msg", owner: "Al", relativePath: "a.js", line: 0 } };
+    const node = { kind: "task", task: { tag: "TODO", message: "msg", owner: "OwnerA", relativePath: "a.js", line: 0 } };
     await vscode.commands.executeCommand("codeTasks.copyLink", node, [node, node]);
     assert.strictEqual(await vscode.env.clipboard.readText(), "a.js:1\na.js:1");
   });

@@ -11,11 +11,11 @@ describe("task formatting", () => {
       formatTaskMarkdown({
         tag: "TODO",
         message: "handle timeout",
-        owner: "Alice",
+        owner: "OwnerA",
         relativePath: "src/client.ts",
         line: 9,
       }),
-      "- [ ] **TODO** (Alice): handle timeout (`src/client.ts:10`)"
+      "- [ ] **TODO** (OwnerA): handle timeout (`src/client.ts:10`)"
     );
 
     assert.equal(

@@ -32,7 +32,7 @@ export function parseOwner(text: string, formats: OwnerFormat[]): OwnedText {
   return { owner: "", message: text };
 }
 
-// Owners are compared without case, so {OwnerB} and {ownerb} are one person.
+// Owners are compared without case, so {OwnerA} and {ownera} are one person.
 export function ownerKey(owner: string): string {
   return owner.toLowerCase();
 }

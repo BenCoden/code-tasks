@@ -27,8 +27,8 @@ function outline(nodes: ModelNode<TaskRecord>[], indent = ""): string[] {
 }
 
 const tasks: TaskRecord[] = [
-  ...records("src/Web/Controls/WCard.cs", "// TODO {OwnerB} bind data\n// BUG {ownerb}: fix form"),
-  ...records("src/Web/Controls/WHeader.cs", "// TODO {OWNERC} - Some additional"),
+  ...records("src/Web/Controls/Card.cs", "// TODO {OwnerB} bind data\n// BUG {ownerb}: fix form"),
+  ...records("src/Web/Controls/Header.cs", "// TODO {OWNERC} - Some additional"),
   ...records("src/Web/App.cs", "// TODO no owner"),
   ...records("Program.cs", "// TODO @OwnerA tighten"),
   ...records("db/init.sql", "// TODO(OwnerD): index")
@@ -59,8 +59,8 @@ describe("tree", function () {
       "db 1", "  init.sql 1", "    index",
       "src/Web 4",
       "  Controls 3",
-      "    WCard.cs 2", "      bind data", "      fix form",
-      "    WHeader.cs 1", "      Some additional",
+      "    Card.cs 2", "      bind data", "      fix form",
+      "    Header.cs 1", "      Some additional",
       "  App.cs 1", "    no owner",
       "MyApp 1", "  Program.cs 1", "    tighten"
     ]);
@@ -86,11 +86,11 @@ describe("tree", function () {
     for (const mode of ["folder", "file", "tag", "owner", "flat"] as const) {
       const tree = buildTree(tasks, mode);
       const parents = buildParentMap(tree);
-      const found = findTaskNode(tree, "src/Web/Controls/WCard.cs", 1);
+      const found = findTaskNode(tree, "src/Web/Controls/Card.cs", 1);
       assert.ok(found, mode);
       assert.strictEqual(found.task?.tag, "BUG");
       assert.strictEqual(parents.has(found.id), true, mode);
-      assert.strictEqual(findTaskNode(tree, "src/Web/Controls/WCard.cs", 99), undefined);
+      assert.strictEqual(findTaskNode(tree, "src/Web/Controls/Card.cs", 99), undefined);
     }
   });
 });
@@ -130,7 +130,7 @@ describe("hidden", function () {
   }
 
   it("hides a file, a folder with its subfolders, and root files", function () {
-    assert.strictEqual(left([{ kind: "file", path: "src/Web/Controls/WCard.cs" }]).length, 4);
+    assert.strictEqual(left([{ kind: "file", path: "src/Web/Controls/Card.cs" }]).length, 4);
     assert.deepStrictEqual(left([{ kind: "folder", path: "src/Web" }]), ["Program.cs", "db/init.sql"]);
     assert.ok(!left([{ kind: "folder", path: "" }]).includes("Program.cs"));
     assert.strictEqual(left([{ kind: "folder", path: "" }]).length, 5);

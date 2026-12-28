@@ -150,7 +150,7 @@ export async function chooseMyNames(provider: TaskTreeProvider): Promise<boolean
   }
   const names: string[] = [];
   if (items.length === 0) {
-    const typed = await vscode.window.showInputBox({ title: "Your Name", prompt: "The name used in your tasks, for example OwnerB" });
+    const typed = await vscode.window.showInputBox({ title: "Your Name", prompt: "The name used in your tasks, for example OwnerA" });
     if (typed && typed.trim().length > 0) {
       names.push(typed.trim());
     }
