@@ -8,6 +8,7 @@ import { markNewTasks } from "./branchMarker";
 import { chooseMyNames, showFilterMenu, toggleBranchOnly, toggleMyTasks } from "./filterMenu";
 import { Highlighter } from "./highlighter";
 import { TaskItem } from "./model";
+import { formatTasksAsLinks, formatTasksAsMarkdown } from "./taskFormat";
 
 let provider: TaskTreeProvider;
 let view: vscode.TreeView<TaskNode>;
@@ -42,7 +43,9 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("codeTasks.unhideAll", unhideAll),
     vscode.commands.registerCommand("codeTasks.next", goNext),
     vscode.commands.registerCommand("codeTasks.previous", goPrevious),
-    vscode.commands.registerCommand("codeTasks.export", exportTasks)
+    vscode.commands.registerCommand("codeTasks.export", exportTasks),
+    vscode.commands.registerCommand("codeTasks.copyLink", copyTaskLink),
+    vscode.commands.registerCommand("codeTasks.copyMarkdown", copyTaskMarkdown)
   );
 
   const watcher = vscode.workspace.createFileSystemWatcher("**/*");
@@ -179,6 +182,27 @@ async function hideNodes(node?: TaskNode, selected?: TaskNode[]): Promise<void> 
 }
 
 function unhideAll(): Promise<void> { return provider.unhideAll(); }
+
+function toTaskItem(node: TaskNode): TaskItem[] {
+  return node.kind === "task" && node.task ? [node.task] : [];
+}
+
+function selectedTasks(node?: TaskNode, selected?: TaskNode[]): TaskItem[] {
+  const nodes = selected && selected.length > 0 ? selected : node ? [node] : [];
+  return nodes.flatMap(toTaskItem);
+}
+
+async function copyTaskLink(node?: TaskNode, selected?: TaskNode[]): Promise<void> {
+  const tasks = selectedTasks(node, selected);
+  if (tasks.length === 0) return;
+  await vscode.env.clipboard.writeText(formatTasksAsLinks(tasks));
+}
+
+async function copyTaskMarkdown(node?: TaskNode, selected?: TaskNode[]): Promise<void> {
+  const tasks = selectedTasks(node, selected);
+  if (tasks.length === 0) return;
+  await vscode.env.clipboard.writeText(formatTasksAsMarkdown(tasks));
+}
 
 function clearFilter(): Promise<void> { return provider.setFilter(emptyFilter()); }
 function toggleBranch(): Promise<void> { return toggleBranchOnly(provider); }

@@ -105,6 +105,18 @@
         "icon": "$(export)"
       },
       {
+        "command": "codeTasks.copyLink",
+        "title": "Copy Path & Line",
+        "category": "Code Tasks",
+        "icon": "$(link)"
+      },
+      {
+        "command": "codeTasks.copyMarkdown",
+        "title": "Copy as Markdown",
+        "category": "Code Tasks",
+        "icon": "$(markdown)"
+      },
+      {
         "command": "codeTasks.groupByOwner",
         "title": "View by Owner",
         "category": "Code Tasks",
@@ -218,11 +230,29 @@
           "command": "codeTasks.hide",
           "when": "view == codeTasks.tree && viewItem =~ /^(folder|file)$/",
           "group": "1_hide@1"
+        },
+        {
+          "command": "codeTasks.copyLink",
+          "when": "view == codeTasks.tree && viewItem == task",
+          "group": "2_copy@1"
+        },
+        {
+          "command": "codeTasks.copyMarkdown",
+          "when": "view == codeTasks.tree && viewItem == task",
+          "group": "2_copy@2"
         }
       ],
       "commandPalette": [
         {
           "command": "codeTasks.hide",
+          "when": "false"
+        },
+        {
+          "command": "codeTasks.copyLink",
+          "when": "false"
+        },
+        {
+          "command": "codeTasks.copyMarkdown",
           "when": "false"
         }
       ]
