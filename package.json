@@ -2,7 +2,7 @@
   "name": "code-tasks",
   "displayName": "Code Tasks",
   "description": "Find TODO, FIXME, and BUG comments across your workspace, browse them in a tree, and highlight them in the editor.",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "publisher": "bencoden",
   "license": "MIT",
   "repository": {
@@ -115,6 +115,12 @@
         "title": "Copy as Markdown",
         "category": "Code Tasks",
         "icon": "$(markdown)"
+      },
+      {
+        "command": "codeTasks.changeTag",
+        "title": "Change Tag...",
+        "category": "Code Tasks",
+        "icon": "$(tag)"
       },
       {
         "command": "codeTasks.groupByOwner",
@@ -240,6 +246,11 @@
           "command": "codeTasks.copyMarkdown",
           "when": "view == codeTasks.tree && viewItem == task",
           "group": "2_copy@2"
+        },
+        {
+          "command": "codeTasks.changeTag",
+          "when": "view == codeTasks.tree && viewItem == task",
+          "group": "2_edit@1"
         }
       ],
       "commandPalette": [
@@ -253,6 +264,10 @@
         },
         {
           "command": "codeTasks.copyMarkdown",
+          "when": "false"
+        },
+        {
+          "command": "codeTasks.changeTag",
           "when": "false"
         }
       ]

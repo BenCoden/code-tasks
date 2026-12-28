@@ -8,6 +8,7 @@ Each version below has a [GitHub milestone](https://github.com/BenCoden/code-tas
 - **0.2:** folder view, owners, filter menu, My Tasks.
 - **0.3:** hide folders and files, Unhide All.
 - **0.4:** tasks new on the current branch, with a badge that counts only those.
+- **0.4.1:** copy a task ([#8](https://github.com/BenCoden/code-tasks/issues/8)) and change its tag ([#10](https://github.com/BenCoden/code-tasks/issues/10)) from the right-click menu.
 
 ## Next
 
@@ -25,9 +26,7 @@ Show only the tasks in the solution or project being worked on.
 
 Act on a task without leaving the panel.
 
-- Copy a task as a link or Markdown ([#8](https://github.com/BenCoden/code-tasks/issues/8))
 - Assign or change the owner of a task ([#9](https://github.com/BenCoden/code-tasks/issues/9))
-- Change the tag of a task ([#10](https://github.com/BenCoden/code-tasks/issues/10))
 
 ### 0.7: Age, priority, and links
 

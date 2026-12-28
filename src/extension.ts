@@ -9,6 +9,7 @@ import { chooseMyNames, showFilterMenu, toggleBranchOnly, toggleMyTasks } from "
 import { Highlighter } from "./highlighter";
 import { TaskItem } from "./model";
 import { formatTasksAsLinks, formatTasksAsMarkdown } from "./taskFormat";
+import { replaceTaskTag } from "./taskTag";
 
 let provider: TaskTreeProvider;
 let view: vscode.TreeView<TaskNode>;
@@ -45,7 +46,8 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("codeTasks.previous", goPrevious),
     vscode.commands.registerCommand("codeTasks.export", exportTasks),
     vscode.commands.registerCommand("codeTasks.copyLink", copyTaskLink),
-    vscode.commands.registerCommand("codeTasks.copyMarkdown", copyTaskMarkdown)
+    vscode.commands.registerCommand("codeTasks.copyMarkdown", copyTaskMarkdown),
+    vscode.commands.registerCommand("codeTasks.changeTag", changeTaskTag)
   );
 
   const watcher = vscode.workspace.createFileSystemWatcher("**/*");
@@ -202,6 +204,51 @@ async function copyTaskMarkdown(node?: TaskNode, selected?: TaskNode[]): Promise
   const tasks = selectedTasks(node, selected);
   if (tasks.length === 0) return;
   await vscode.env.clipboard.writeText(formatTasksAsMarkdown(tasks));
+}
+
+async function changeTaskTag(node?: TaskNode): Promise<void> {
+  if (!node || node.kind !== "task" || !node.task) {
+    return;
+  }
+  const task = node.task;
+  const currentLower = task.tag.toLowerCase();
+  function isOtherTag(tag: string): boolean {
+    return tag.toLowerCase() !== currentLower;
+  }
+  const choices = config.parserOptions().tags.filter(isOtherTag);
+  if (choices.length === 0) {
+    return;
+  }
+  const picked = await vscode.window.showQuickPick(choices, {
+    placeHolder: `Change tag from ${task.tag} to...`,
+  });
+  if (!picked) {
+    return;
+  }
+  const document = await vscode.workspace.openTextDocument(task.uri);
+  if (task.line < 0 || task.line >= document.lineCount) {
+    void vscode.window.showWarningMessage("Task tag has moved; refreshing tasks.");
+    void refreshNow();
+    return;
+  }
+  const line = document.lineAt(task.line);
+  const updated = replaceTaskTag(line.text, task.column, task.tag, picked);
+  if (updated === null) {
+    void vscode.window.showWarningMessage("Task tag has moved; refreshing tasks.");
+    void refreshNow();
+    return;
+  }
+  const wasClean = !document.isDirty;
+  const edit = new vscode.WorkspaceEdit();
+  edit.replace(task.uri, line.range, updated);
+  const applied = await vscode.workspace.applyEdit(edit);
+  if (!applied) {
+    return;
+  }
+  if (wasClean) {
+    await document.save();
+  }
+  void refreshNow();
 }
 
 function clearFilter(): Promise<void> { return provider.setFilter(emptyFilter()); }

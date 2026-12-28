@@ -1,4 +1,7 @@
 const assert = require("node:assert");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
 const vscode = require("vscode");
 
 async function exportJson() {
@@ -10,6 +13,22 @@ async function exportJson() {
     vscode.window.showQuickPick = original;
   }
   return JSON.parse(vscode.window.activeTextEditor.document.getText());
+}
+
+async function changeTag(uri, line) {
+  const original = vscode.window.showQuickPick;
+  vscode.window.showQuickPick = async function pick() { return "BUG"; };
+  try {
+    await vscode.commands.executeCommand("codeTasks.changeTag", { kind: "task", task: { tag: "TODO", uri: uri, line: line, column: 3 } });
+  } finally {
+    vscode.window.showQuickPick = original;
+  }
+}
+
+function tempFile(name, text) {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "code-tasks-")), name);
+  fs.writeFileSync(file, text);
+  return file;
 }
 
 describe("extension", function () {
@@ -59,6 +78,35 @@ describe("extension", function () {
     assert.deepStrictEqual((await exportJson()).map(function (r) { return r.file; }), ["b.py"]);
     await vscode.commands.executeCommand("codeTasks.unhideAll");
     assert.strictEqual((await exportJson()).length, 3);
+  });
+
+  it("copies several tasks", async function () {
+    const node = { kind: "task", task: { tag: "TODO", message: "msg", owner: "Al", relativePath: "a.js", line: 0 } };
+    await vscode.commands.executeCommand("codeTasks.copyLink", node, [node, node]);
+    assert.strictEqual(await vscode.env.clipboard.readText(), "a.js:1\na.js:1");
+  });
+
+  it("changes a tag and saves a file that had no other edits", async function () {
+    const file = tempFile("clean.js", "// TODO x\n");
+    await changeTag(vscode.Uri.file(file), 0);
+    assert.strictEqual(fs.readFileSync(file, "utf8"), "// BUG x\n");
+  });
+
+  it("does not save other unsaved edits when changing a tag", async function () {
+    const file = tempFile("dirty.js", "// TODO x\n");
+    const document = await vscode.workspace.openTextDocument(file);
+    const edit = new vscode.WorkspaceEdit();
+    edit.insert(document.uri, new vscode.Position(1, 0), "half finished");
+    await vscode.workspace.applyEdit(edit);
+    await changeTag(document.uri, 0);
+    assert.strictEqual(document.getText(), "// BUG x\nhalf finished");
+    assert.strictEqual(fs.readFileSync(file, "utf8"), "// TODO x\n");
+  });
+
+  it("leaves the file alone when the task's line is gone", async function () {
+    const file = tempFile("short.js", "x");
+    await changeTag(vscode.Uri.file(file), 9);
+    assert.strictEqual(fs.readFileSync(file, "utf8"), "x");
   });
 
   it("opens the tasks view and switches between every view", async function () {
