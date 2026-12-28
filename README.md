@@ -6,12 +6,13 @@ Find `TODO`, `FIXME`, `BUG`, `HACK`, `NOTE`, and Markdown checkbox comments acro
 
 ## Features
 
-- **Tasks tree** in the activity bar. You can group it by file or by tag, or show a flat list. Click an item to jump to its line.
+- **Folder view** in the activity bar: folders, then files, then tasks, with a count on every row. You can also view by file, tag, or owner, or as a flat list.
+- **Owners**: `TODO {OwnerB}`, `TODO(OwnerB)`, and `TODO @OwnerB` all assign a task to OwnerB. Upper and lower case count as the same person.
+- **Filter menu**: combine tag, owner, file extension, and text. The active filter shows above the tree, and each workspace remembers its filter and view.
+- **My Tasks**: one click shows only the tasks assigned to you.
 - **Highlights** for each tag in open editors, with overview-ruler marks.
-- **Filter** the tree by tag, text, or path.
-- **Go to Next/Previous Task** commands.
-- **Export** the task list to Markdown or JSON.
-- **Counts** on the activity-bar badge and in the status bar.
+- **Go to Next/Previous Task** and **Export** to Markdown or JSON. Both follow the active filter.
+- **Counts** on the activity-bar badge and in the status bar. These count every task, even while a filter is active.
 - **Scope**: the whole workspace, open files only, or the current file.
 
 ## Settings
@@ -23,8 +24,10 @@ Find `TODO`, `FIXME`, `BUG`, `HACK`, `NOTE`, and Markdown checkbox comments acro
 | `codeTasks.caseSensitive` | `true` | Case-sensitive tag matching |
 | `codeTasks.include` / `codeTasks.exclude` | `**/*` / build and dependency folders | File globs |
 | `codeTasks.scope` | `workspace` | `workspace`, `openFiles`, `currentFile` |
-| `codeTasks.groupBy` | `file` | `file`, `tag`, `flat` |
-| `codeTasks.labelFormat` | `${tag} ${after}` | Placeholders: `${tag}`, `${after}`, `${before}`, `${line}`, `${column}`, `${filename}` |
+| `codeTasks.groupBy` | `folder` | Default view: `folder`, `file`, `tag`, `owner`, `flat` |
+| `codeTasks.ownerFormats` | `braces, parentheses, at` | Owner styles to read: `{Name}`, `(Name)`, `@Name` |
+| `codeTasks.myNames` | empty | Your names in tasks, used by My Tasks |
+| `codeTasks.labelFormat` | `${message}` | Placeholders: `${message}`, `${owner}`, `${tag}`, `${after}`, `${before}`, `${line}`, `${column}`, `${filename}` |
 | `codeTasks.highlight` / `highlightType` / `highlightDelay` | `true` / `tag` / `500` | Editor highlighting |
 | `codeTasks.tagStyles` | colors and icons for each tag | `foreground`, `background`, `rulerColor`, `icon` (codicon) |
 | `codeTasks.showBadge` / `showStatusBar` | `true` | Counts |

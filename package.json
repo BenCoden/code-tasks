@@ -2,7 +2,7 @@
   "name": "code-tasks",
   "displayName": "Code Tasks",
   "description": "Find TODO, FIXME, and BUG comments across your workspace, browse them in a tree, and highlight them in the editor.",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "publisher": "bencoden",
   "license": "MIT",
   "repository": {
@@ -53,26 +53,32 @@
         "icon": "$(refresh)"
       },
       {
-        "command": "codeTasks.groupByFile",
-        "title": "Group by File",
+        "command": "codeTasks.groupByFolder",
+        "title": "View by Folder",
         "category": "Code Tasks",
         "icon": "$(list-tree)"
       },
       {
+        "command": "codeTasks.groupByFile",
+        "title": "View by File",
+        "category": "Code Tasks",
+        "icon": "$(files)"
+      },
+      {
         "command": "codeTasks.groupByTag",
-        "title": "Group by Tag",
+        "title": "View by Tag",
         "category": "Code Tasks",
         "icon": "$(tag)"
       },
       {
         "command": "codeTasks.flat",
-        "title": "Flat List",
+        "title": "View as Flat List",
         "category": "Code Tasks",
         "icon": "$(list-flat)"
       },
       {
         "command": "codeTasks.filter",
-        "title": "Filter",
+        "title": "Filter...",
         "category": "Code Tasks",
         "icon": "$(filter)"
       },
@@ -97,44 +103,81 @@
         "title": "Export Tasks",
         "category": "Code Tasks",
         "icon": "$(export)"
+      },
+      {
+        "command": "codeTasks.groupByOwner",
+        "title": "View by Owner",
+        "category": "Code Tasks",
+        "icon": "$(person)"
+      },
+      {
+        "command": "codeTasks.myTasks",
+        "title": "Toggle My Tasks",
+        "category": "Code Tasks",
+        "icon": "$(account)"
+      },
+      {
+        "command": "codeTasks.setMyNames",
+        "title": "Set My Names",
+        "category": "Code Tasks"
       }
     ],
     "menus": {
       "view/title": [
         {
-          "command": "codeTasks.refresh",
+          "command": "codeTasks.filter",
           "when": "view == codeTasks.tree",
           "group": "navigation@1"
         },
         {
-          "command": "codeTasks.filter",
-          "when": "view == codeTasks.tree",
+          "command": "codeTasks.clearFilter",
+          "when": "view == codeTasks.tree && codeTasks.filtered",
           "group": "navigation@2"
         },
         {
-          "command": "codeTasks.clearFilter",
-          "when": "view == codeTasks.tree && codeTasks.filtered",
+          "command": "codeTasks.myTasks",
+          "when": "view == codeTasks.tree",
           "group": "navigation@3"
+        },
+        {
+          "command": "codeTasks.refresh",
+          "when": "view == codeTasks.tree",
+          "group": "navigation@4"
+        },
+        {
+          "command": "codeTasks.groupByFolder",
+          "when": "view == codeTasks.tree",
+          "group": "1_view@1"
         },
         {
           "command": "codeTasks.groupByFile",
           "when": "view == codeTasks.tree",
-          "group": "view@1"
+          "group": "1_view@2"
         },
         {
           "command": "codeTasks.groupByTag",
           "when": "view == codeTasks.tree",
-          "group": "view@2"
+          "group": "1_view@3"
+        },
+        {
+          "command": "codeTasks.groupByOwner",
+          "when": "view == codeTasks.tree",
+          "group": "1_view@4"
         },
         {
           "command": "codeTasks.flat",
           "when": "view == codeTasks.tree",
-          "group": "view@3"
+          "group": "1_view@5"
+        },
+        {
+          "command": "codeTasks.setMyNames",
+          "when": "view == codeTasks.tree",
+          "group": "2_tools@1"
         },
         {
           "command": "codeTasks.export",
           "when": "view == codeTasks.tree",
-          "group": "view@4"
+          "group": "2_tools@2"
         }
       ]
     },
@@ -195,17 +238,19 @@
         "codeTasks.groupBy": {
           "type": "string",
           "enum": [
+            "folder",
             "file",
             "tag",
+            "owner",
             "flat"
           ],
-          "default": "file",
-          "description": "How the tree is grouped."
+          "default": "folder",
+          "description": "Default view for the tree. Choosing a view in the panel is remembered for that workspace."
         },
         "codeTasks.labelFormat": {
           "type": "string",
-          "default": "${tag} ${after}",
-          "description": "Tree label. Placeholders: ${tag}, ${after}, ${before}, ${line}, ${column}, ${filename}."
+          "default": "${message}",
+          "description": "Tree label. Placeholders: ${message}, ${owner}, ${tag}, ${after}, ${before}, ${line}, ${column}, ${filename}. ${after} is the full text including the owner."
         },
         "codeTasks.highlight": {
           "type": "boolean",
@@ -267,6 +312,32 @@
           "type": "boolean",
           "default": true,
           "description": "Show tag counts in the status bar."
+        },
+        "codeTasks.ownerFormats": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "braces",
+              "parentheses",
+              "at"
+            ]
+          },
+          "uniqueItems": true,
+          "default": [
+            "braces",
+            "parentheses",
+            "at"
+          ],
+          "description": "How owners are written right after a tag: braces is {Name}, parentheses is (Name), at is @Name."
+        },
+        "codeTasks.myNames": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Owner names that belong to you, used by Toggle My Tasks."
         }
       }
     }

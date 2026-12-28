@@ -44,7 +44,7 @@ describe("parser", function () {
 
   it("formats labels", function () {
     const label = formatLabel("${tag} ${after} (${filename}:${line})", {
-      tag: "TODO", after: "x", before: "", line: 4, column: 0, filename: "a.ts"
+      tag: "TODO", after: "x", message: "x", owner: "", before: "", line: 4, column: 0, filename: "a.ts"
     });
     assert.strictEqual(label, "TODO x (a.ts:5)");
   });

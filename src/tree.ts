@@ -1,139 +1,134 @@
 import * as vscode from "vscode";
-import * as path from "node:path";
 import * as config from "./config";
+import { applyFilter, describeFilter, isFiltered, TaskFilter } from "./filter";
 import { formatLabel } from "./parser";
 import { GroupBy, TaskItem } from "./model";
+import { WorkspaceState } from "./state";
+import { buildTree, compareTasks, ModelNode } from "./treeModel";
 
-export class TaskNode extends vscode.TreeItem {
-  children: TaskNode[] = [];
-  task?: TaskItem;
-}
+export type TaskNode = ModelNode<TaskItem>;
 
 export class TaskTreeProvider implements vscode.TreeDataProvider<TaskNode> {
   private readonly changed = new vscode.EventEmitter<void>();
   readonly onDidChangeTreeData = this.changed.event;
   private items: TaskItem[] = [];
-  private filterText = "";
+
+  constructor(private readonly state: WorkspaceState) {}
 
   setItems(items: TaskItem[]): void {
     this.items = items;
     this.changed.fire();
   }
 
-  setFilter(text: string): void {
-    this.filterText = text.toLowerCase();
-    void vscode.commands.executeCommand("setContext", "codeTasks.filtered", text.length > 0);
-    this.changed.fire();
-  }
-
-  refreshView(): void {
-    this.changed.fire();
+  allItems(): TaskItem[] {
+    return this.items;
   }
 
   visibleItems(): TaskItem[] {
-    const result: TaskItem[] = [];
-    for (const item of this.items) {
-      if (this.matchesFilter(item)) {
-        result.push(item);
-      }
-    }
-    result.sort(compareTasks);
-    return result;
+    return applyFilter(this.items, this.state.filter(), config.myNames()).sort(compareTasks);
+  }
+
+  filter(): TaskFilter {
+    return this.state.filter();
+  }
+
+  async setFilter(filter: TaskFilter): Promise<void> {
+    await this.state.setFilter(filter);
+    this.changed.fire();
+  }
+
+  // Shown above the tree while a filter is active.
+  filterMessage(): string | undefined {
+    const filter = this.state.filter();
+    return isFiltered(filter) ? describeFilter(this.items, filter, this.visibleItems().length) : undefined;
+  }
+
+  groupBy(): GroupBy {
+    return this.state.groupBy();
+  }
+
+  async setGroupBy(value: GroupBy | undefined): Promise<void> {
+    await this.state.setGroupBy(value);
+    this.changed.fire();
   }
 
   getTreeItem(node: TaskNode): vscode.TreeItem {
-    return node;
+    return node.kind === "task" ? createTaskItem(node, this.groupBy()) : createGroupItem(node, this.groupBy());
   }
 
   getChildren(node?: TaskNode): TaskNode[] {
-    if (node) {
-      return node.children;
-    }
-    return this.buildRoots(config.groupBy());
-  }
-
-  private matchesFilter(item: TaskItem): boolean {
-    if (this.filterText.length === 0) {
-      return true;
-    }
-    const haystack = (item.tag + " " + item.after + " " + item.uri.fsPath).toLowerCase();
-    return haystack.includes(this.filterText);
-  }
-
-  private buildRoots(groupBy: GroupBy): TaskNode[] {
-    const items = this.visibleItems();
-    if (groupBy === "flat") {
-      const nodes: TaskNode[] = [];
-      for (const item of items) {
-        nodes.push(createTaskNode(item, true));
-      }
-      return nodes;
-    }
-    const groups = new Map<string, TaskNode>();
-    for (const item of items) {
-      const key = groupBy === "tag" ? item.tag : item.uri.toString();
-      let group = groups.get(key);
-      if (!group) {
-        group = groupBy === "tag" ? createTagGroup(item.tag) : createFileGroup(item.uri);
-        groups.set(key, group);
-      }
-      group.children.push(createTaskNode(item, groupBy === "tag"));
-    }
-    const roots = Array.from(groups.values());
-    for (const root of roots) {
-      root.description = String(root.children.length);
-    }
-    return roots;
+    return node ? node.children : buildTree(this.visibleItems(), this.groupBy());
   }
 }
 
-function compareTasks(a: TaskItem, b: TaskItem): number {
-  const byPath = a.uri.fsPath.localeCompare(b.uri.fsPath);
-  return byPath !== 0 ? byPath : a.line - b.line;
+function createGroupItem(node: TaskNode, groupBy: GroupBy): vscode.TreeItem {
+  // Files start closed in the folder view so the folder structure is easy to scan.
+  const closed = node.kind === "file" && groupBy === "folder";
+  const item = new vscode.TreeItem(
+    node.label,
+    closed ? vscode.TreeItemCollapsibleState.Collapsed : vscode.TreeItemCollapsibleState.Expanded
+  );
+  item.id = node.id;
+  item.description = String(node.count);
+  item.contextValue = node.kind;
+  if (node.kind === "file" && node.task) {
+    item.resourceUri = node.task.uri;
+    item.iconPath = vscode.ThemeIcon.File;
+    item.tooltip = node.path;
+  } else if (node.kind === "folder") {
+    item.iconPath = vscode.ThemeIcon.Folder;
+    item.tooltip = node.path;
+  } else if (node.kind === "tag") {
+    item.iconPath = iconFor(node.label);
+  } else {
+    item.iconPath = new vscode.ThemeIcon(node.id === "owner|" ? "question" : "person");
+  }
+  return item;
 }
 
-function createFileGroup(uri: vscode.Uri): TaskNode {
-  const node = new TaskNode(uri, vscode.TreeItemCollapsibleState.Expanded);
-  node.resourceUri = uri;
-  node.iconPath = vscode.ThemeIcon.File;
-  node.contextValue = "file";
-  return node;
-}
-
-function createTagGroup(tag: string): TaskNode {
-  const node = new TaskNode(tag, vscode.TreeItemCollapsibleState.Expanded);
-  node.iconPath = iconFor(tag);
-  node.contextValue = "tag";
-  return node;
-}
-
-function createTaskNode(item: TaskItem, showFile: boolean): TaskNode {
-  const filename = path.basename(item.uri.fsPath);
+function createTaskItem(node: TaskNode, groupBy: GroupBy): vscode.TreeItem {
+  const task = node.task as TaskItem;
+  const filename = task.relativePath.replace(/^.*[\\/]/, "");
   const label = formatLabel(config.labelFormat(), {
-    tag: item.tag,
-    after: item.after,
-    before: item.before,
-    line: item.line,
-    column: item.column,
+    tag: task.tag,
+    after: task.after,
+    message: task.message,
+    owner: task.owner,
+    before: task.before,
+    line: task.line,
+    column: task.column,
     filename: filename
   });
-  const node = new TaskNode(label.length > 0 ? label : item.tag, vscode.TreeItemCollapsibleState.None);
-  node.task = item;
-  node.iconPath = iconFor(item.tag);
-  node.description = showFile ? filename + ":" + (item.line + 1) : "line " + (item.line + 1);
-  node.tooltip = vscode.workspace.asRelativePath(item.uri) + ":" + (item.line + 1) + "\n" + item.lineText.trim();
-  node.contextValue = "task";
-  const position = new vscode.Position(item.line, item.column);
-  node.command = {
+  const item = new vscode.TreeItem(label.length > 0 ? label : task.tag, vscode.TreeItemCollapsibleState.None);
+  item.id = node.id;
+  item.iconPath = iconFor(task.tag);
+  item.description = describeTask(task, groupBy, filename);
+  item.tooltip = task.relativePath + ":" + (task.line + 1) + "\n" + task.lineText.trim();
+  item.accessibilityInformation = { label: task.tag + " " + label + ", " + item.description };
+  item.contextValue = "task";
+  const position = new vscode.Position(task.line, task.column);
+  item.command = {
     command: "vscode.open",
     title: "Open",
-    arguments: [item.uri, { selection: new vscode.Range(position, position) }]
+    arguments: [task.uri, { selection: new vscode.Range(position, position) }]
   };
-  return node;
+  return item;
+}
+
+function describeTask(task: TaskItem, groupBy: GroupBy, filename: string): string {
+  const parts: string[] = [];
+  if (task.owner.length > 0 && groupBy !== "owner") {
+    parts.push(task.owner);
+  }
+  const line = String(task.line + 1);
+  parts.push(groupBy === "folder" || groupBy === "file" ? "line " + line : filename + ":" + line);
+  return parts.join(" · ");
 }
 
 function iconFor(tag: string): vscode.ThemeIcon {
   const style = config.tagStyles()[tag];
-  const name = style && style.icon ? style.icon : "circle-outline";
-  return new vscode.ThemeIcon(name);
+  if (style && style.icon) {
+    return new vscode.ThemeIcon(style.icon);
+  }
+  return new vscode.ThemeIcon(tag === "[x]" ? "pass" : "circle-outline");
 }

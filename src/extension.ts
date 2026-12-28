@@ -1,20 +1,24 @@
 import * as vscode from "vscode";
 import * as config from "./config";
-import { scan } from "./scanner";
-import { TaskTreeProvider } from "./tree";
+import { relativePathOf, scan } from "./scanner";
+import { TaskNode, TaskTreeProvider } from "./tree";
+import { WorkspaceState } from "./state";
+import { emptyFilter, isFiltered } from "./filter";
+import { chooseMyNames, showFilterMenu, toggleMyTasks } from "./filterMenu";
 import { Highlighter } from "./highlighter";
-import { GroupBy, TaskItem } from "./model";
+import { TaskItem } from "./model";
 
 let provider: TaskTreeProvider;
-let view: vscode.TreeView<unknown>;
+let view: vscode.TreeView<TaskNode>;
 let highlighter: Highlighter;
 let statusBar: vscode.StatusBarItem;
 let refreshTimer: ReturnType<typeof setTimeout> | undefined;
 let scanSource: vscode.CancellationTokenSource | undefined;
 
 export function activate(context: vscode.ExtensionContext): void {
-  provider = new TaskTreeProvider();
+  provider = new TaskTreeProvider(new WorkspaceState(context.workspaceState));
   view = vscode.window.createTreeView("codeTasks.tree", { treeDataProvider: provider, showCollapseAll: true });
+  context.subscriptions.push(provider.onDidChangeTreeData(updateFilterMessage));
   highlighter = new Highlighter();
   highlighter.rebuildStyles();
   statusBar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 50);
@@ -23,6 +27,10 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(view, highlighter, statusBar);
   context.subscriptions.push(
     vscode.commands.registerCommand("codeTasks.refresh", refreshNow),
+    vscode.commands.registerCommand("codeTasks.groupByFolder", groupByFolder),
+    vscode.commands.registerCommand("codeTasks.groupByOwner", groupByOwner),
+    vscode.commands.registerCommand("codeTasks.myTasks", toggleMine),
+    vscode.commands.registerCommand("codeTasks.setMyNames", editMyNames),
     vscode.commands.registerCommand("codeTasks.groupByFile", groupByFile),
     vscode.commands.registerCommand("codeTasks.groupByTag", groupByTag),
     vscode.commands.registerCommand("codeTasks.flat", groupFlat),
@@ -105,6 +113,10 @@ function onConfigurationChanged(event: vscode.ConfigurationChangeEvent): void {
   if (!event.affectsConfiguration(config.SECTION)) {
     return;
   }
+  if (event.affectsConfiguration(config.SECTION + ".groupBy")) {
+    // A new default in settings replaces the view remembered for this workspace.
+    void provider.setGroupBy(undefined);
+  }
   highlighter.rebuildStyles();
   highlighter.applyAll();
   void refreshNow();
@@ -140,23 +152,23 @@ function updateCounts(items: TaskItem[]): void {
   statusBar.show();
 }
 
-async function setGrouping(value: GroupBy): Promise<void> {
-  await config.setGroupBy(value);
-  provider.refreshView();
-}
-function groupByFile(): Promise<void> { return setGrouping("file"); }
-function groupByTag(): Promise<void> { return setGrouping("tag"); }
-function groupFlat(): Promise<void> { return setGrouping("flat"); }
-
-async function promptFilter(): Promise<void> {
-  const text = await vscode.window.showInputBox({ prompt: "Filter tasks by tag, text, or path" });
-  if (text !== undefined) {
-    provider.setFilter(text.trim());
-  }
+function updateFilterMessage(): void {
+  view.message = provider.filterMessage();
+  void vscode.commands.executeCommand("setContext", "codeTasks.filtered", isFiltered(provider.filter()));
 }
 
-function clearFilter(): void {
-  provider.setFilter("");
+function groupByFolder(): Promise<void> { return provider.setGroupBy("folder"); }
+function groupByFile(): Promise<void> { return provider.setGroupBy("file"); }
+function groupByTag(): Promise<void> { return provider.setGroupBy("tag"); }
+function groupByOwner(): Promise<void> { return provider.setGroupBy("owner"); }
+function groupFlat(): Promise<void> { return provider.setGroupBy("flat"); }
+
+function promptFilter(): Promise<void> { return showFilterMenu(provider); }
+function clearFilter(): Promise<void> { return provider.setFilter(emptyFilter()); }
+function toggleMine(): Promise<void> { return toggleMyTasks(provider); }
+
+async function editMyNames(): Promise<void> {
+  await chooseMyNames(provider);
 }
 
 function goNext(): Promise<void> { return jump(1); }
@@ -170,7 +182,7 @@ async function jump(direction: number): Promise<void> {
   const editor = vscode.window.activeTextEditor;
   let index = direction > 0 ? 0 : items.length - 1;
   if (editor) {
-    const current = editor.document.uri.fsPath;
+    const current = relativePathOf(editor.document.uri);
     const line = editor.selection.active.line;
     index = findNeighbor(items, current, line, direction);
   }
@@ -182,7 +194,7 @@ async function jump(direction: number): Promise<void> {
 function findNeighbor(items: TaskItem[], file: string, line: number, direction: number): number {
   if (direction > 0) {
     for (let i = 0; i < items.length; i++) {
-      const compare = items[i].uri.fsPath.localeCompare(file);
+      const compare = items[i].relativePath.localeCompare(file);
       if (compare > 0 || (compare === 0 && items[i].line > line)) {
         return i;
       }
@@ -190,7 +202,7 @@ function findNeighbor(items: TaskItem[], file: string, line: number, direction: 
     return 0;
   }
   for (let i = items.length - 1; i >= 0; i--) {
-    const compare = items[i].uri.fsPath.localeCompare(file);
+    const compare = items[i].relativePath.localeCompare(file);
     if (compare < 0 || (compare === 0 && items[i].line < line)) {
       return i;
     }
@@ -214,6 +226,7 @@ async function exportTasks(): Promise<void> {
         line: item.line + 1,
         column: item.column + 1,
         tag: item.tag,
+        owner: item.owner,
         text: item.after
       });
     }

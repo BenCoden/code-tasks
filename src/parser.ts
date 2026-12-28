@@ -1,11 +1,15 @@
 // Pure parsing logic with no VS Code dependency, so it can be unit tested.
 
+import { OwnerFormat, parseOwner } from "./owner";
+
 export interface TaskMatch {
   line: number;      // zero-based
   column: number;    // zero-based start of the tag
   tag: string;       // canonical tag as configured
   before: string;    // text on the line before the tag
   after: string;     // text after the tag, trimmed
+  owner: string;     // empty when no owner is named
+  message: string;   // "after" without the owner
   lineText: string;
 }
 
@@ -13,6 +17,7 @@ export interface ParserOptions {
   tags: string[];
   regex: string;
   caseSensitive: boolean;
+  ownerFormats?: OwnerFormat[];
 }
 
 export function escapeRegex(value: string): string {
@@ -71,12 +76,16 @@ export function parseText(text: string, options: ParserOptions): TaskMatch[] {
     const tagOffset = match[0].lastIndexOf(tagText);
     const column = match.index + tagOffset;
     const tag = canonicalTag(tagText, options.tags, options.caseSensitive);
+    const after = cleanAfter(lineText.substring(column + tagText.length));
+    const owned = parseOwner(after, options.ownerFormats || []);
     results.push({
       line: lineIndex,
       column: column,
       tag: tag,
       before: lineText.substring(0, column).trim(),
-      after: cleanAfter(lineText.substring(column + tagText.length)),
+      after: after,
+      owner: owned.owner,
+      message: owned.message,
       lineText: lineText
     });
   }
@@ -102,6 +111,8 @@ function findTagInMatch(matched: string, options: ParserOptions): string | undef
 export interface LabelValues {
   tag: string;
   after: string;
+  message: string;
+  owner: string;
   before: string;
   line: number;
   column: number;
@@ -112,6 +123,8 @@ export function formatLabel(format: string, values: LabelValues): string {
   let label = format;
   label = label.split("${tag}").join(values.tag);
   label = label.split("${after}").join(values.after);
+  label = label.split("${message}").join(values.message);
+  label = label.split("${owner}").join(values.owner);
   label = label.split("${before}").join(values.before);
   label = label.split("${line}").join(String(values.line + 1));
   label = label.split("${column}").join(String(values.column + 1));

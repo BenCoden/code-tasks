@@ -82,8 +82,14 @@ function looksBinary(bytes: Uint8Array): boolean {
 
 function attachUri(matches: ReturnType<typeof parseText>, uri: vscode.Uri): TaskItem[] {
   const items: TaskItem[] = [];
+  const relativePath = relativePathOf(uri);
   for (const match of matches) {
-    items.push({ ...match, uri: uri });
+    items.push({ ...match, uri: uri, relativePath: relativePath });
   }
   return items;
+}
+
+export function relativePathOf(uri: vscode.Uri): string {
+  const folders = vscode.workspace.workspaceFolders || [];
+  return vscode.workspace.asRelativePath(uri, folders.length > 1);
 }

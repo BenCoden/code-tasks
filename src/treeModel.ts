@@ -1,0 +1,158 @@
+// Pure tree building with no VS Code dependency, so it can be unit tested.
+import { GroupBy, TaskRecord } from "./model";
+import { ownerKey } from "./owner";
+
+export type GroupKind = "folder" | "file" | "tag" | "owner" | "task";
+
+export interface ModelNode<T extends TaskRecord> {
+  kind: GroupKind;
+  id: string;
+  label: string;
+  path: string;     // relative path for folders and files
+  count: number;    // number of tasks at or below this node
+  children: ModelNode<T>[];
+  task?: T;         // the task, or any task in the file for file nodes
+}
+
+export function buildTree<T extends TaskRecord>(tasks: T[], groupBy: GroupBy): ModelNode<T>[] {
+  const sorted = tasks.slice().sort(compareTasks);
+  if (groupBy === "flat") {
+    return taskNodes(sorted, "flat");
+  }
+  if (groupBy === "tag" || groupBy === "owner") {
+    return buildGroups(sorted, groupBy);
+  }
+  const files = buildFiles(sorted, groupBy);
+  return groupBy === "folder" ? buildFolders(files) : files;
+}
+
+export function compareTasks(a: TaskRecord, b: TaskRecord): number {
+  const byPath = a.relativePath.localeCompare(b.relativePath);
+  return byPath !== 0 ? byPath : a.line - b.line;
+}
+
+function createNode<T extends TaskRecord>(kind: GroupKind, id: string, label: string, path: string): ModelNode<T> {
+  return { kind: kind, id: id, label: label, path: path, count: 0, children: [] };
+}
+
+function taskNodes<T extends TaskRecord>(tasks: T[], prefix: string): ModelNode<T>[] {
+  const nodes: ModelNode<T>[] = [];
+  for (const task of tasks) {
+    const id = prefix + "|" + task.relativePath + "|" + task.line + "|" + task.column;
+    const node = createNode<T>("task", id, task.message, task.relativePath);
+    node.count = 1;
+    node.task = task;
+    nodes.push(node);
+  }
+  return nodes;
+}
+
+function buildGroups<T extends TaskRecord>(tasks: T[], kind: "tag" | "owner"): ModelNode<T>[] {
+  const groups = new Map<string, T[]>();
+  for (const task of tasks) {
+    const key = kind === "tag" ? task.tag : ownerKey(task.owner);
+    const list = groups.get(key);
+    if (list) {
+      list.push(task);
+    } else {
+      groups.set(key, [task]);
+    }
+  }
+  const nodes: ModelNode<T>[] = [];
+  for (const [key, list] of groups) {
+    const label = kind === "tag" ? key : list[0].owner || "Unassigned";
+    const node = createNode<T>(kind, kind + "|" + key, label, "");
+    node.children = taskNodes(list, node.id);
+    node.count = list.length;
+    node.task = list[0];
+    nodes.push(node);
+  }
+  return nodes.sort(compareGroups);
+}
+
+// Alphabetical, with the unassigned group last.
+function compareGroups<T extends TaskRecord>(a: ModelNode<T>, b: ModelNode<T>): number {
+  const aLast = a.id === "owner|";
+  const bLast = b.id === "owner|";
+  if (aLast !== bLast) {
+    return aLast ? 1 : -1;
+  }
+  return a.label.localeCompare(b.label);
+}
+
+function buildFiles<T extends TaskRecord>(tasks: T[], prefix: string): ModelNode<T>[] {
+  const files = new Map<string, T[]>();
+  for (const task of tasks) {
+    const list = files.get(task.relativePath);
+    if (list) {
+      list.push(task);
+    } else {
+      files.set(task.relativePath, [task]);
+    }
+  }
+  const nodes: ModelNode<T>[] = [];
+  for (const [path, list] of files) {
+    const node = createNode<T>("file", prefix + "|file|" + path, lastSegment(path), path);
+    node.children = taskNodes(list, node.id);
+    node.count = list.length;
+    node.task = list[0];
+    nodes.push(node);
+  }
+  return nodes;
+}
+
+function lastSegment(path: string): string {
+  return path.substring(Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")) + 1);
+}
+
+function buildFolders<T extends TaskRecord>(files: ModelNode<T>[]): ModelNode<T>[] {
+  const root = createNode<T>("folder", "folder|", "", "");
+  const folders = new Map<string, ModelNode<T>>();
+  for (const file of files) {
+    let parent = root;
+    const separator = /[\\/]/g;
+    let start = 0;
+    let match = separator.exec(file.path);
+    while (match !== null) {
+      const path = file.path.substring(0, match.index);
+      const name = file.path.substring(start, match.index);
+      if (name.length > 0) {
+        let folder = folders.get(path);
+        if (!folder) {
+          folder = createNode<T>("folder", "folder|" + path, name, path);
+          folder.task = file.task;
+          folders.set(path, folder);
+          parent.children.push(folder);
+        }
+        folder.count += file.count;
+        parent = folder;
+      }
+      start = match.index + 1;
+      match = separator.exec(file.path);
+    }
+    parent.children.push(file);
+  }
+  return finishFolder(root).children;
+}
+
+// Collapses single-child folder chains into one row and puts folders before files.
+function finishFolder<T extends TaskRecord>(folder: ModelNode<T>): ModelNode<T> {
+  const children: ModelNode<T>[] = [];
+  for (let child of folder.children) {
+    while (child.kind === "folder" && child.children.length === 1 && child.children[0].kind === "folder") {
+      const only = child.children[0];
+      only.label = child.label + "/" + only.label;
+      child = only;
+    }
+    children.push(child.kind === "folder" ? finishFolder(child) : child);
+  }
+  folder.children = children.sort(compareExplorer);
+  return folder;
+}
+
+function compareExplorer<T extends TaskRecord>(a: ModelNode<T>, b: ModelNode<T>): number {
+  if (a.kind !== b.kind) {
+    return a.kind === "folder" ? -1 : 1;
+  }
+  return a.label.localeCompare(b.label);
+}

@@ -1,11 +1,15 @@
-import * as vscode from "vscode";
+import type * as vscode from "vscode";
 import { TaskMatch } from "./parser";
 
-export interface TaskItem extends TaskMatch {
+export interface TaskRecord extends TaskMatch {
+  relativePath: string;  // starts with the workspace folder name in multi-root workspaces
+}
+
+export interface TaskItem extends TaskRecord {
   uri: vscode.Uri;
 }
 
-export type GroupBy = "file" | "tag" | "flat";
+export type GroupBy = "folder" | "file" | "tag" | "owner" | "flat";
 export type Scope = "workspace" | "openFiles" | "currentFile";
 
 export interface TagStyle {

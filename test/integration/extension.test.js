@@ -15,6 +15,7 @@ async function exportJson() {
 describe("extension", function () {
   before(async function () {
     await vscode.extensions.getExtension("bencoden.code-tasks").activate();
+    await vscode.commands.executeCommand("codeTasks.clearFilter");
     await vscode.commands.executeCommand("codeTasks.refresh");
   });
 
@@ -32,10 +33,29 @@ describe("extension", function () {
     assert.strictEqual(vscode.window.activeTextEditor.selection.active.line, 2);
   });
 
-  it("opens the tasks view and switches grouping", async function () {
+  it("filters by extension from the menu, applies it to export, and clears it", async function () {
+    const picks = [
+      function (items) { return items.find(function (i) { return i.action === "extensions"; }); },
+      function (items) { return items.filter(function (i) { return i.key === ".py"; }); },
+      function () { return undefined; }
+    ];
+    const original = vscode.window.showQuickPick;
+    vscode.window.showQuickPick = async function pick(items) { return picks.shift()(items); };
+    try {
+      await vscode.commands.executeCommand("codeTasks.filter");
+    } finally {
+      vscode.window.showQuickPick = original;
+    }
+    assert.strictEqual(picks.length, 0);
+    assert.deepStrictEqual((await exportJson()).map(function (r) { return r.file; }), ["b.py"]);
+    await vscode.commands.executeCommand("codeTasks.clearFilter");
+    assert.strictEqual((await exportJson()).length, 3);
+  });
+
+  it("opens the tasks view and switches between every view", async function () {
     await vscode.commands.executeCommand("codeTasks.tree.focus");
-    await vscode.commands.executeCommand("codeTasks.groupByTag");
-    assert.strictEqual(vscode.workspace.getConfiguration("codeTasks").get("groupBy"), "tag");
-    await vscode.commands.executeCommand("codeTasks.groupByFile");
+    for (const name of ["groupByFile", "groupByTag", "groupByOwner", "flat", "groupByFolder"]) {
+      await vscode.commands.executeCommand("codeTasks." + name);
+    }
   });
 });
