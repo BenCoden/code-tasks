@@ -9,6 +9,7 @@ Each version below has a [GitHub milestone](https://github.com/BenCoden/code-tas
 - **0.3:** hide folders and files, Unhide All.
 - **0.4:** tasks new on the current branch, with a badge that counts only those.
 - **0.4.1:** copy a task ([#8](https://github.com/BenCoden/code-tasks/issues/8)) and change its tag ([#10](https://github.com/BenCoden/code-tasks/issues/10)) from the right-click menu.
+- **0.4.2:** assign an owner from the right-click menu ([#9](https://github.com/BenCoden/code-tasks/issues/9)) and highlight the task under the cursor ([#14](https://github.com/BenCoden/code-tasks/issues/14)).
 
 ## Next
 
@@ -26,7 +27,6 @@ Show only the tasks in the solution or project being worked on.
 
 Act on a task without leaving the panel.
 
-- Assign or change the owner of a task ([#9](https://github.com/BenCoden/code-tasks/issues/9))
 - Show the task pop-up while moving with the keyboard ([#26](https://github.com/BenCoden/code-tasks/issues/26))
 
 ### 0.7: Age, priority, and links
@@ -41,7 +41,6 @@ Show which tasks matter most and what they relate to.
 
 Move from pre-release to a full release.
 
-- Highlight the matching task as the cursor moves ([#14](https://github.com/BenCoden/code-tasks/issues/14))
 - Keep scans fast on large codebases ([#15](https://github.com/BenCoden/code-tasks/issues/15))
 - Add screenshots to the README ([#16](https://github.com/BenCoden/code-tasks/issues/16))
 

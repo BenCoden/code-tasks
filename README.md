@@ -10,7 +10,8 @@ Find `TODO`, `FIXME`, `BUG`, `HACK`, `NOTE`, and Markdown checkbox comments acro
 - **Owners**: `TODO {OwnerA}`, `TODO(OwnerA)`, and `TODO @OwnerA` all assign a task to OwnerA. Upper and lower case count as the same person.
 - **Filter menu**: combine tag, owner, file extension, and text. The active filter shows above the tree, and each workspace remembers its filter and view.
 - **Hide** a folder or file by hovering over it or right-clicking. Hidden items stay hidden in every view, the counts, and exports until you click **Unhide All**.
-- **Right-click a task** to copy its path and line, copy it as Markdown, or change its tag. Changing a tag edits the comment in your file.
+- **Right-click a task** to copy its path and line, copy it as Markdown, change its tag, or assign an owner. Changing a tag or owner edits the comment in your file.
+- **Follow the cursor**: the tree selects the task on the current line as you move in the editor.
 - **My Tasks**: one click shows only the tasks assigned to you.
 - **Highlights** for each tag in open editors, with overview-ruler marks.
 - **Go to Next/Previous Task** and **Export** to Markdown or JSON. Both follow the active filter.
@@ -33,6 +34,7 @@ Find `TODO`, `FIXME`, `BUG`, `HACK`, `NOTE`, and Markdown checkbox comments acro
 | `codeTasks.labelFormat` | `${message}` | Placeholders: `${message}`, `${owner}`, `${tag}`, `${after}`, `${before}`, `${line}`, `${column}`, `${filename}` |
 | `codeTasks.highlight` / `highlightType` / `highlightDelay` | `true` / `tag` / `500` | Editor highlighting |
 | `codeTasks.tagStyles` | colors and icons for each tag | `foreground`, `background`, `rulerColor`, `icon` (codicon) |
+| `codeTasks.followCursor` | `true` | Select the task on the current line in the tree |
 | `codeTasks.showBadge` / `showStatusBar` | `true` | Count of tasks new on this branch |
 
 ## Roadmap

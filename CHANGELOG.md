@@ -1,6 +1,7 @@
 # Changelog
 
-## Unreleased
+## 0.4.2
+Thanks to @elmehdibajji45-lang for both features.
 - Added `codeTasks.followCursor` to highlight the matching task in the tree as the editor cursor moves.
 - Added Assign Owner... to the task context menu, updating or adding the owner in the format the file uses.
 
