@@ -21,9 +21,18 @@ export class Scanner {
     this.tasks.clear();
   }
 
-  // Call when a file or folder was added or deleted.
-  listAgain(): void {
+  // Call when a file or folder was added or deleted. A folder gives one event for everything in it.
+  listAgain(uri?: vscode.Uri): void {
     this.files = undefined;
+    if (!uri) {
+      return;
+    }
+    const path = uri.toString();
+    for (const key of this.tasks.keys()) {
+      if (key === path || key.startsWith(path + "/")) {
+        this.tasks.delete(key);
+      }
+    }
   }
 
   // Call when a file changed. Returns false for a file that isn't part of the scan.
@@ -49,12 +58,25 @@ export class Scanner {
     return this.scanWorkspace(projects, token);
   }
 
-  private async scanWorkspace(projects: ProjectIndex, token: vscode.CancellationToken): Promise<TaskItem[]> {
+  private async list(): Promise<vscode.Uri[]> {
     if (!this.files) {
       const exclude = config.exclude();
       this.files = vscode.workspace.findFiles(config.include(), exclude.length > 0 ? exclude : undefined);
     }
-    const uris = await this.files;
+    const files = this.files;
+    try {
+      return await files;
+    } catch (error) {
+      // The next scan tries again.
+      if (this.files === files) {
+        this.files = undefined;
+      }
+      throw error;
+    }
+  }
+
+  private async scanWorkspace(projects: ProjectIndex, token: vscode.CancellationToken): Promise<TaskItem[]> {
+    const uris = await this.list();
     const openDocuments = new Map<string, vscode.TextDocument>();
     for (const document of vscode.workspace.textDocuments) {
       openDocuments.set(document.uri.toString(), document);
