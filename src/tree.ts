@@ -5,7 +5,7 @@ import { addHidden, HiddenEntry, withoutHidden } from "./hidden";
 import { formatLabel } from "./parser";
 import { GroupBy, TaskItem } from "./model";
 import { WorkspaceState } from "./state";
-import { buildParentMap, buildTree, compareTasks, findTaskNode, ModelNode } from "./treeModel";
+import { buildParentMap, buildTree, compareTasks, compareTasksByLocation, findTaskNode, ModelNode } from "./treeModel";
 
 export type TaskNode = ModelNode<TaskItem>;
 
@@ -71,6 +71,10 @@ export class TaskTreeProvider implements vscode.TreeDataProvider<TaskNode> {
 
   visibleItems(): TaskItem[] {
     return applyFilter(this.allItems(), this.state.filter(), config.myNames()).sort(compareTasks);
+  }
+
+  navigationItems(): TaskItem[] {
+    return applyFilter(this.allItems(), this.state.filter(), config.myNames()).sort(compareTasksByLocation);
   }
 
   filter(): TaskFilter {
@@ -194,6 +198,9 @@ function createTaskItem(node: TaskNode, groupBy: GroupBy, branchOnly: boolean): 
 
 function describeTask(task: TaskItem, groupBy: GroupBy, filename: string, branchOnly: boolean): string {
   const parts: string[] = [];
+  if (task.priority && task.priority > 0) {
+    parts.push("P" + task.priority);
+  }
   if (task.isNew && !branchOnly) {
     parts.push("new");
   }

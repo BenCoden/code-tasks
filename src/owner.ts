@@ -1,5 +1,7 @@
 // Pure owner parsing with no VS Code dependency, so it can be unit tested.
 
+import { leadingPriorityLength } from "./priority";
+
 export type OwnerFormat = "braces" | "parentheses" | "at";
 
 export interface OwnedText {
@@ -38,9 +40,11 @@ export function ownerKey(owner: string): string {
 }
 
 export function detectOwnerFormat(afterTag: string, formats: OwnerFormat[]): OwnerFormat | null {
+  // The owner can follow a priority, as in "P1 {OwnerA}: fix".
+  const text = afterTag.slice(leadingPriorityLength(afterTag));
   for (const format of formats) {
     const pattern = PATTERNS[format];
-    if (pattern && pattern.test(afterTag)) {
+    if (pattern && pattern.test(text)) {
       return format;
     }
   }
@@ -121,10 +125,21 @@ export function replaceTaskOwner(
     return null;
   }
   const trimmedOwner = newOwner.trim();
-  const prefix = lineText.slice(0, end);
-  const rest = lineText.slice(end);
-  const sepMatch = /^(\s*[:\-]?\s*)/.exec(rest);
-  const sep = sepMatch ? sepMatch[1] : "";
+  const bangMatch = /^(!+)/.exec(lineText.slice(end));
+  const bang = bangMatch ? bangMatch[1] : "";
+  let prefix = lineText.slice(0, end) + bang;
+  let rest = lineText.slice(end + bang.length);
+  let sep = separatorOf(rest);
+  const priorityLength = leadingPriorityLength(rest.slice(sep.length));
+  const afterPriority = rest.slice(sep.length + priorityLength);
+  if (priorityLength > 0 && detectOwnerFormat(afterPriority, formats) !== null) {
+    // The owner comes after the priority, so keep the priority in front of it.
+    const beforeOwner = rest.slice(0, sep.length + priorityLength);
+    const kept = beforeOwner.trimEnd();
+    prefix += kept;
+    sep = beforeOwner.slice(kept.length);
+    rest = sep + afterPriority;
+  }
   const afterSep = rest.slice(sep.length);
 
   for (const format of formats) {
@@ -155,6 +170,11 @@ export function replaceTaskOwner(
   const token = formatOwnerToken(trimmedOwner, targetFormat);
   const insertion = targetFormat === "parentheses" && !tag.endsWith("]") ? token : " " + token;
   return prefix + insertion + rest;
+}
+
+function separatorOf(text: string): string {
+  const match = /^(\s*[:\-]?\s*)/.exec(text);
+  return match ? match[1] : "";
 }
 
 function removeOwnerFromLine(prefix: string, sep: string, tail: string): string {

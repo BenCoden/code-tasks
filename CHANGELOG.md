@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Added priority marker support (`TODO!`, `P1`, `P2`, `P3`), sorting priority tasks to the top.
+
 ## 0.4.3
 Thanks to @elmehdibajji45-lang for this feature.
 - Added clickable `AB#1234` and `#1234` work item / issue links in task comments via `codeTasks.azureDevOpsUrl` and `codeTasks.issueUrl`.
