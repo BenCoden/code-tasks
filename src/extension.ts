@@ -323,6 +323,12 @@ async function changeTaskTag(node?: TaskNode): Promise<void> {
     return;
   }
   const line = document.lineAt(task.line);
+  // Unsaved edits can move another task onto this line before the tree refreshes.
+  if (line.text !== task.lineText) {
+    void vscode.window.showWarningMessage("Task tag has moved; refreshing tasks.");
+    void refreshNow();
+    return;
+  }
   const updated = replaceTaskTag(line.text, task.column, task.tag, picked);
   if (updated === null) {
     void vscode.window.showWarningMessage("Task tag has moved; refreshing tasks.");
