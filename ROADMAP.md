@@ -10,6 +10,7 @@ Each version below has a [GitHub milestone](https://github.com/BenCoden/code-tas
 - **0.4:** tasks new on the current branch, with a badge that counts only those.
 - **0.4.1:** copy a task ([#8](https://github.com/BenCoden/code-tasks/issues/8)) and change its tag ([#10](https://github.com/BenCoden/code-tasks/issues/10)) from the right-click menu.
 - **0.4.2:** assign an owner from the right-click menu ([#9](https://github.com/BenCoden/code-tasks/issues/9)) and highlight the task under the cursor ([#14](https://github.com/BenCoden/code-tasks/issues/14)).
+- **0.4.3:** work item and issue numbers in tasks are clickable ([#13](https://github.com/BenCoden/code-tasks/issues/13)).
 
 ## Next
 
@@ -35,7 +36,6 @@ Show which tasks matter most and what they relate to.
 
 - Show who wrote a task and when ([#11](https://github.com/BenCoden/code-tasks/issues/11))
 - Support priority markers ([#12](https://github.com/BenCoden/code-tasks/issues/12))
-- Make work item and issue numbers clickable ([#13](https://github.com/BenCoden/code-tasks/issues/13))
 
 ### 1.0: Full release
 

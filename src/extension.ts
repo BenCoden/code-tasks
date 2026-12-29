@@ -8,6 +8,7 @@ import { markNewTasks } from "./branchMarker";
 import { chooseMyNames, showFilterMenu, toggleBranchOnly, toggleMyTasks } from "./filterMenu";
 import { Highlighter } from "./highlighter";
 import { TaskItem } from "./model";
+import { findIssueLinks } from "./links";
 import {
   collectOwnerNames,
   detectOwnerFormat,
@@ -15,6 +16,7 @@ import {
   isValidOwnerForFormat,
   replaceTaskOwner,
 } from "./owner";
+import { parseText } from "./parser";
 import { formatTasksAsLinks, formatTasksAsMarkdown } from "./taskFormat";
 import { replaceTaskTag } from "./taskTag";
 
@@ -56,7 +58,8 @@ export function activate(context: vscode.ExtensionContext): { selectedTaskIds: (
     vscode.commands.registerCommand("codeTasks.copyLink", copyTaskLink),
     vscode.commands.registerCommand("codeTasks.copyMarkdown", copyTaskMarkdown),
     vscode.commands.registerCommand("codeTasks.changeTag", changeTaskTag),
-    vscode.commands.registerCommand("codeTasks.assignOwner", assignTaskOwner)
+    vscode.commands.registerCommand("codeTasks.assignOwner", assignTaskOwner),
+    vscode.languages.registerDocumentLinkProvider({ scheme: "file" }, { provideDocumentLinks: provideTaskLinks })
   );
 
   const watcher = vscode.workspace.createFileSystemWatcher("**/*");
@@ -493,4 +496,24 @@ async function exportTasks(): Promise<void> {
   }
   const document = await vscode.workspace.openTextDocument({ content: content, language: language });
   await vscode.window.showTextDocument(document);
+}
+
+function provideTaskLinks(document: vscode.TextDocument): vscode.DocumentLink[] {
+  const azureDevOpsUrl = config.azureDevOpsUrl();
+  const issueUrl = config.issueUrl();
+  if (!azureDevOpsUrl && !issueUrl) {
+    return [];
+  }
+  const matches = parseText(document.getText(), config.parserOptions());
+  const links: vscode.DocumentLink[] = [];
+  for (const match of matches) {
+    const lineLinks = findIssueLinks(match.lineText, { azureDevOpsUrl, issueUrl }, match.column);
+    for (const found of lineLinks) {
+      const range = new vscode.Range(match.line, found.start, match.line, found.end);
+      const link = new vscode.DocumentLink(range, vscode.Uri.parse(found.targetUrl));
+      link.tooltip = found.label;
+      links.push(link);
+    }
+  }
+  return links;
 }
