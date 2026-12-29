@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0
+- Added Choose Solution... to show only the tasks in the projects of a `.sln`, `.slnx`, or `.slnf` file. The choice is remembered for the workspace and applies to the counts, export, and Next and Previous too.
+- Added View by Project, which groups project, then folder, then file. A linked file is listed under every project that uses it.
+- Added Project to the filter menu.
+- Reads new-style projects, older projects that list their files, linked files, shared projects, and files that come from `Directory.Build.props` and other imports.
+
 ## 0.4.4
 Thanks to @elmehdibajji45-lang for priority markers and @Akash-C17 for Unhide.
 - Added priority marker support (`TODO!`, `P1`, `P2`, `P3`), sorting priority tasks to the top.

@@ -1,16 +1,23 @@
 import type * as vscode from "vscode";
 import { TaskMatch } from "./parser";
 
+export interface ProjectRef {
+  key: string;     // path of the project file
+  label: string;
+  folder: string;  // relative path, like relativePath below
+}
+
 export interface TaskRecord extends TaskMatch {
   relativePath: string;  // starts with the workspace folder name in multi-root workspaces
   isNew?: boolean;       // added on the current branch
+  projects?: ProjectRef[];  // a linked file can be in several
 }
 
 export interface TaskItem extends TaskRecord {
   uri: vscode.Uri;
 }
 
-export type GroupBy = "folder" | "file" | "tag" | "owner" | "flat";
+export type GroupBy = "folder" | "project" | "file" | "tag" | "owner" | "flat";
 export type Scope = "workspace" | "openFiles" | "currentFile";
 
 export interface TagStyle {

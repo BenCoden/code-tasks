@@ -45,6 +45,7 @@ function menuItems(provider: TaskTreeProvider): MenuItem[] {
   const items: MenuItem[] = [
     { label: "$(tag) Tag", description: summary(provider, "tags"), action: "tags" },
     { label: "$(person) Owner", description: summary(provider, "owners"), action: "owners" },
+    ...(provider.hasProjects() ? [projectItem(provider)] : []),
     { label: "$(file-code) File extension", description: summary(provider, "extensions"), action: "extensions" },
     { label: "$(search) Text", description: filter.text.length > 0 ? "\"" + filter.text + "\"" : "Any", action: "text" },
     { label: "$(account) My tasks", description: filter.mine ? "On" : "Off", action: "mine" },
@@ -54,6 +55,10 @@ function menuItems(provider: TaskTreeProvider): MenuItem[] {
     items.push({ label: "$(clear-all) Clear all filters", action: "clear" });
   }
   return items;
+}
+
+function projectItem(provider: TaskTreeProvider): MenuItem {
+  return { label: "$(project) Project", description: summary(provider, "projects"), action: "projects" };
 }
 
 function branchSummary(provider: TaskTreeProvider): string {
@@ -111,6 +116,9 @@ async function pickValues(provider: TaskTreeProvider, facet: Facet): Promise<voi
 function titleFor(facet: Facet): string {
   if (facet === "tags") {
     return "Filter by Tag";
+  }
+  if (facet === "projects") {
+    return "Filter by Project";
   }
   return facet === "owners" ? "Filter by Owner" : "Filter by File Extension";
 }

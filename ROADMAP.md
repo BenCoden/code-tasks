@@ -12,17 +12,9 @@ Each version below has a [GitHub milestone](https://github.com/BenCoden/code-tas
 - **0.4.2:** assign an owner from the right-click menu ([#9](https://github.com/BenCoden/code-tasks/issues/9)) and highlight the task under the cursor ([#14](https://github.com/BenCoden/code-tasks/issues/14)).
 - **0.4.3:** work item and issue numbers in tasks are clickable ([#13](https://github.com/BenCoden/code-tasks/issues/13)).
 - **0.4.4:** priority markers sort tasks to the top ([#12](https://github.com/BenCoden/code-tasks/issues/12)), and unhide a single folder or file ([#7](https://github.com/BenCoden/code-tasks/issues/7)).
+- **0.5:** show only the tasks of a solution ([#3](https://github.com/BenCoden/code-tasks/issues/3)), with new-style and older projects ([#4](https://github.com/BenCoden/code-tasks/issues/4)). Filter ([#5](https://github.com/BenCoden/code-tasks/issues/5)) and view ([#6](https://github.com/BenCoden/code-tasks/issues/6)) by project.
 
 ## Next
-
-### 0.5: Solution and project scope
-
-Show only the tasks in the solution or project being worked on.
-
-- Choose a solution to scope tasks to ([#3](https://github.com/BenCoden/code-tasks/issues/3))
-- Read files from both new-style and older projects ([#4](https://github.com/BenCoden/code-tasks/issues/4))
-- Filter by project ([#5](https://github.com/BenCoden/code-tasks/issues/5))
-- View by project ([#6](https://github.com/BenCoden/code-tasks/issues/6))
 
 ### 0.6: Row actions
 

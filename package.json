@@ -2,7 +2,7 @@
   "name": "code-tasks",
   "displayName": "Code Tasks",
   "description": "Find TODO, FIXME, and BUG comments across your workspace, browse them in a tree, and highlight them in the editor.",
-  "version": "0.4.4",
+  "version": "0.5.0",
   "publisher": "bencoden",
   "license": "MIT",
   "repository": {
@@ -57,6 +57,18 @@
         "title": "View by Folder",
         "category": "Code Tasks",
         "icon": "$(list-tree)"
+      },
+      {
+        "command": "codeTasks.groupByProject",
+        "title": "View by Project",
+        "category": "Code Tasks",
+        "icon": "$(project)"
+      },
+      {
+        "command": "codeTasks.chooseSolution",
+        "title": "Choose Solution...",
+        "category": "Code Tasks",
+        "icon": "$(project)"
       },
       {
         "command": "codeTasks.groupByFile",
@@ -208,29 +220,39 @@
           "group": "navigation@6"
         },
         {
+          "command": "codeTasks.chooseSolution",
+          "when": "view == codeTasks.tree && codeTasks.hasSolutions",
+          "group": "0_scope@1"
+        },
+        {
           "command": "codeTasks.groupByFolder",
           "when": "view == codeTasks.tree",
           "group": "1_view@1"
         },
         {
-          "command": "codeTasks.groupByFile",
-          "when": "view == codeTasks.tree",
+          "command": "codeTasks.groupByProject",
+          "when": "view == codeTasks.tree && codeTasks.hasProjects",
           "group": "1_view@2"
         },
         {
-          "command": "codeTasks.groupByTag",
+          "command": "codeTasks.groupByFile",
           "when": "view == codeTasks.tree",
           "group": "1_view@3"
         },
         {
-          "command": "codeTasks.groupByOwner",
+          "command": "codeTasks.groupByTag",
           "when": "view == codeTasks.tree",
           "group": "1_view@4"
         },
         {
-          "command": "codeTasks.flat",
+          "command": "codeTasks.groupByOwner",
           "when": "view == codeTasks.tree",
           "group": "1_view@5"
+        },
+        {
+          "command": "codeTasks.flat",
+          "when": "view == codeTasks.tree",
+          "group": "1_view@6"
         },
         {
           "command": "codeTasks.setMyNames",
@@ -356,6 +378,7 @@
           "type": "string",
           "enum": [
             "folder",
+            "project",
             "file",
             "tag",
             "owner",

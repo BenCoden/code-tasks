@@ -1,33 +1,38 @@
 import * as vscode from "vscode";
 import * as config from "./config";
 import { parseText } from "./parser";
-import { TaskItem } from "./model";
+import { ProjectRef, TaskItem } from "./model";
+import { ProjectIndex } from "./projects";
 
 const decoder = new TextDecoder("utf-8");
 
-export async function scan(token?: vscode.CancellationToken): Promise<TaskItem[]> {
+export async function scan(projects: ProjectIndex, token?: vscode.CancellationToken): Promise<TaskItem[]> {
   const mode = config.scope();
   if (mode === "currentFile") {
     const editor = vscode.window.activeTextEditor;
-    return editor ? scanDocument(editor.document) : [];
+    return editor ? scanDocument(editor.document, projects) : [];
   }
   if (mode === "openFiles") {
     const results: TaskItem[] = [];
     for (const document of vscode.workspace.textDocuments) {
       if (document.uri.scheme === "file" || document.uri.scheme === "untitled") {
-        results.push(...scanDocument(document));
+        results.push(...scanDocument(document, projects));
       }
     }
     return results;
   }
-  return scanWorkspace(token);
+  return scanWorkspace(projects, token);
 }
 
-export function scanDocument(document: vscode.TextDocument): TaskItem[] {
-  return attachUri(parseText(document.getText(), config.parserOptions()), document.uri);
+function scanDocument(document: vscode.TextDocument, projects: ProjectIndex): TaskItem[] {
+  const found = projects.projectsOf(document.uri.path);
+  if (projects.isScoped() && found.length === 0) {
+    return [];
+  }
+  return attachUri(parseText(document.getText(), config.parserOptions()), document.uri, found);
 }
 
-async function scanWorkspace(token?: vscode.CancellationToken): Promise<TaskItem[]> {
+async function scanWorkspace(projects: ProjectIndex, token?: vscode.CancellationToken): Promise<TaskItem[]> {
   const exclude = config.exclude();
   const uris = await vscode.workspace.findFiles(config.include(), exclude.length > 0 ? exclude : undefined, undefined, token);
   const options = config.parserOptions();
@@ -41,14 +46,18 @@ async function scanWorkspace(token?: vscode.CancellationToken): Promise<TaskItem
     if (token && token.isCancellationRequested) {
       break;
     }
+    const found = projects.projectsOf(uri.path);
+    if (projects.isScoped() && found.length === 0) {
+      continue;
+    }
     const open = openDocuments.get(uri.toString());
     if (open) {
-      results.push(...attachUri(parseText(open.getText(), options), uri));
+      results.push(...attachUri(parseText(open.getText(), options), uri, found));
       continue;
     }
     const text = await readText(uri, maxBytes);
     if (text !== undefined) {
-      results.push(...attachUri(parseText(text, options), uri));
+      results.push(...attachUri(parseText(text, options), uri, found));
     }
   }
   return results;
@@ -80,11 +89,11 @@ function looksBinary(bytes: Uint8Array): boolean {
   return false;
 }
 
-function attachUri(matches: ReturnType<typeof parseText>, uri: vscode.Uri): TaskItem[] {
+function attachUri(matches: ReturnType<typeof parseText>, uri: vscode.Uri, projects: ProjectRef[]): TaskItem[] {
   const items: TaskItem[] = [];
   const relativePath = relativePathOf(uri);
   for (const match of matches) {
-    items.push({ ...match, uri: uri, relativePath: relativePath });
+    items.push({ ...match, uri: uri, relativePath: relativePath, projects: projects });
   }
   return items;
 }

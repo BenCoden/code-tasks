@@ -7,8 +7,9 @@ import { GroupBy } from "./model";
 const FILTER_KEY = "filter";
 const GROUP_KEY = "groupBy";
 const HIDDEN_KEY = "hidden";
+const SOLUTION_KEY = "solution";
 
-// Remembers the filter, view, and hidden items for each workspace.
+// Remembers the filter, view, solution, and hidden items for each workspace.
 export class WorkspaceState {
   constructor(private readonly memento: vscode.Memento) {}
 
@@ -26,6 +27,15 @@ export class WorkspaceState {
 
   async setHidden(hidden: HiddenEntry[]): Promise<void> {
     await this.memento.update(HIDDEN_KEY, hidden);
+  }
+
+  // The path of the solution whose tasks are shown, or undefined for all files.
+  solution(): string | undefined {
+    return this.memento.get<string>(SOLUTION_KEY);
+  }
+
+  async setSolution(path: string | undefined): Promise<void> {
+    await this.memento.update(SOLUTION_KEY, path);
   }
 
   groupBy(): GroupBy {

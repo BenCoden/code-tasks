@@ -5,7 +5,7 @@ import { addHidden, HiddenEntry, removeHidden, withoutHidden } from "./hidden";
 import { formatLabel } from "./parser";
 import { GroupBy, TaskItem } from "./model";
 import { WorkspaceState } from "./state";
-import { buildParentMap, buildTree, compareTasks, compareTasksByLocation, findTaskNode, ModelNode } from "./treeModel";
+import { buildParentMap, buildTree, compareTasks, compareTasksByLocation, findTaskNode, isEmptyGroup, ModelNode } from "./treeModel";
 
 export type TaskNode = ModelNode<TaskItem>;
 
@@ -14,6 +14,8 @@ export class TaskTreeProvider implements vscode.TreeDataProvider<TaskNode> {
   readonly onDidChangeTreeData = this.changed.event;
   private items: TaskItem[] = [];
   private base: string | undefined;
+  private projects = false;
+  private solutionMessage: string | undefined;
   private rootNodes: TaskNode[] = [];
   private parents: Map<string, TaskNode | undefined> = new Map();
 
@@ -34,6 +36,16 @@ export class TaskTreeProvider implements vscode.TreeDataProvider<TaskNode> {
   // Every task except those in hidden folders and files.
   allItems(): TaskItem[] {
     return withoutHidden(this.items, this.state.hidden());
+  }
+
+  // Whether the workspace has projects, and what to show about the chosen solution.
+  setProjects(hasProjects: boolean, solutionMessage: string | undefined): void {
+    this.projects = hasProjects;
+    this.solutionMessage = solutionMessage;
+  }
+
+  hasProjects(): boolean {
+    return this.projects;
   }
 
   // The branch that new tasks are measured against, or undefined without git.
@@ -95,9 +107,9 @@ export class TaskTreeProvider implements vscode.TreeDataProvider<TaskNode> {
     this.fireChanged();
   }
 
-  // Shown above the tree while a filter is active or something is hidden.
+  // Shown above the tree while a solution or filter is active or something is hidden.
   statusMessage(): string | undefined {
-    const parts: string[] = [];
+    const parts: string[] = this.solutionMessage ? [this.solutionMessage] : [];
     const filter = this.state.filter();
     if (isFiltered(filter)) {
       parts.push(describeFilter(this.allItems(), filter, this.visibleItems().length));
@@ -153,7 +165,7 @@ function rootName(): string {
 function createGroupItem(node: TaskNode, groupBy: GroupBy, branchOnly: boolean): vscode.TreeItem {
   // Files start closed in the folder view so the folder structure is easy to scan.
   // Tasks new on the branch are few, so everything starts open when only those are shown.
-  const closed = node.kind === "file" && groupBy === "folder" && !branchOnly;
+  const closed = node.kind === "file" && (groupBy === "folder" || groupBy === "project") && !branchOnly;
   const item = new vscode.TreeItem(
     node.label,
     closed ? vscode.TreeItemCollapsibleState.Collapsed : vscode.TreeItemCollapsibleState.Expanded
@@ -170,8 +182,11 @@ function createGroupItem(node: TaskNode, groupBy: GroupBy, branchOnly: boolean):
     item.tooltip = node.path || node.label;
   } else if (node.kind === "tag") {
     item.iconPath = iconFor(node.label);
+  } else if (node.kind === "project") {
+    item.iconPath = new vscode.ThemeIcon(isEmptyGroup(node) ? "question" : "project");
+    item.tooltip = node.path || node.label;
   } else {
-    item.iconPath = new vscode.ThemeIcon(node.id === "owner|" ? "question" : "person");
+    item.iconPath = new vscode.ThemeIcon(isEmptyGroup(node) ? "question" : "person");
   }
   return item;
 }
@@ -217,7 +232,7 @@ function describeTask(task: TaskItem, groupBy: GroupBy, filename: string, branch
     parts.push(task.owner);
   }
   const line = String(task.line + 1);
-  parts.push(groupBy === "folder" || groupBy === "file" ? "line " + line : filename + ":" + line);
+  parts.push(groupBy === "folder" || groupBy === "project" || groupBy === "file" ? "line " + line : filename + ":" + line);
   return parts.join(" · ");
 }
 
