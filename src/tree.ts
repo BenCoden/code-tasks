@@ -252,7 +252,8 @@ function createTaskItem(node: TaskNode, groupBy: GroupBy, branchOnly: boolean, s
   item.iconPath = iconFor(task.tag, task.isNew);
   item.description = describeTask(task, groupBy, filename, branchOnly);
   if (sortBy === "oldest" && task.written) {
-    item.description += " \u00B7 " + describeAuthorship(task.written, Date.now());
+    // First, because the end of a row is cut off in a narrow panel.
+    item.description = describeAuthorship(task.written, Date.now()) + " \u00B7 " + item.description;
   }
   item.accessibilityInformation = { label: task.tag + " " + label + ", " + item.description };
   item.contextValue = "task";

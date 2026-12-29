@@ -243,6 +243,14 @@ describe("extension", function () {
     await waitForText([]);
   });
 
+  it("sorts by oldest and back", async function () {
+    const before = await exportJson();
+    await vscode.commands.executeCommand("codeTasks.sortByOldest");
+    assert.strictEqual((await exportJson()).length, before.length);
+    await vscode.commands.executeCommand("codeTasks.sortByPriority");
+    assert.deepStrictEqual(await exportJson(), before);
+  });
+
   describe("with a solution", function () {
     const folder = function () { return path.join(vscode.workspace.workspaceFolders[0].uri.fsPath, "shop"); };
 
