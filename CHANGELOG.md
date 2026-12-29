@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Added Unhide... to pick specific hidden folders and files to show again, while keeping Unhide All.
+
 ## 0.4.2
 Thanks to @elmehdibajji45-lang for both features.
 - Added `codeTasks.followCursor` to highlight the matching task in the tree as the editor cursor moves.

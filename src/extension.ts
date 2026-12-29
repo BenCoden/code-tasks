@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import * as config from "./config";
 import { relativePathOf, scan } from "./scanner";
+import { HiddenEntry } from "./hidden";
 import { TaskNode, TaskTreeProvider } from "./tree";
 import { WorkspaceState } from "./state";
 import { emptyFilter, isFiltered } from "./filter";
@@ -49,6 +50,7 @@ export function activate(context: vscode.ExtensionContext): { selectedTaskIds: (
     vscode.commands.registerCommand("codeTasks.filter", promptFilter),
     vscode.commands.registerCommand("codeTasks.clearFilter", clearFilter),
     vscode.commands.registerCommand("codeTasks.hide", hideNodes),
+    vscode.commands.registerCommand("codeTasks.unhide", unhideSelected),
     vscode.commands.registerCommand("codeTasks.unhideAll", unhideAll),
     vscode.commands.registerCommand("codeTasks.next", goNext),
     vscode.commands.registerCommand("codeTasks.previous", goPrevious),
@@ -239,6 +241,34 @@ async function hideNodes(node?: TaskNode, selected?: TaskNode[]): Promise<void> 
   if (node) {
     await provider.hide(selected && selected.length > 0 ? selected : [node]);
   }
+}
+
+async function unhideSelected(): Promise<void> {
+  const hidden = provider.hiddenEntries();
+  if (hidden.length === 0) {
+    return;
+  }
+  interface HiddenPickItem extends vscode.QuickPickItem {
+    entry: HiddenEntry;
+  }
+  const items: HiddenPickItem[] = hidden.map(function (entry) {
+    const isFolder = entry.kind === "folder";
+    const labelPath = entry.path.length > 0 ? entry.path : "(root files)";
+    return {
+      label: (isFolder ? "$(folder) " : "$(file) ") + labelPath,
+      description: isFolder ? "folder" : "file",
+      entry
+    };
+  });
+  const picked = await vscode.window.showQuickPick(items, {
+    title: "Unhide Folders & Files",
+    placeHolder: "Check the hidden folders or files to show again",
+    canPickMany: true
+  });
+  if (!picked || picked.length === 0) {
+    return;
+  }
+  await provider.unhide(picked.map(function (item) { return item.entry; }));
 }
 
 function unhideAll(): Promise<void> { return provider.unhideAll(); }

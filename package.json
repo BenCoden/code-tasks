@@ -152,6 +152,12 @@
         "icon": "$(eye-closed)"
       },
       {
+        "command": "codeTasks.unhide",
+        "title": "Unhide...",
+        "category": "Code Tasks",
+        "icon": "$(eye)"
+      },
+      {
         "command": "codeTasks.unhideAll",
         "title": "Unhide All",
         "category": "Code Tasks",
@@ -177,9 +183,14 @@
           "group": "navigation@2"
         },
         {
-          "command": "codeTasks.unhideAll",
+          "command": "codeTasks.unhide",
           "when": "view == codeTasks.tree && codeTasks.hasHidden",
           "group": "navigation@3"
+        },
+        {
+          "command": "codeTasks.unhideAll",
+          "when": "view == codeTasks.tree && codeTasks.hasHidden",
+          "group": "2_tools@0"
         },
         {
           "command": "codeTasks.branchOnly",
