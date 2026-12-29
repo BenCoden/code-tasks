@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import * as config from "./config";
 import { relativePathOf, scan } from "./scanner";
+import { isProjectFile, ProjectLoader } from "./projectLoader";
 import { HiddenEntry } from "./hidden";
 import { TaskNode, TaskTreeProvider } from "./tree";
 import { WorkspaceState } from "./state";
@@ -22,6 +23,8 @@ import { formatTasksAsLinks, formatTasksAsMarkdown } from "./taskFormat";
 import { replaceTaskTag } from "./taskTag";
 
 let provider: TaskTreeProvider;
+let state: WorkspaceState;
+const projects = new ProjectLoader();
 let view: vscode.TreeView<TaskNode>;
 let highlighter: Highlighter;
 let statusBar: vscode.StatusBarItem;
@@ -30,7 +33,8 @@ let scanSource: vscode.CancellationTokenSource | undefined;
 let lastRevealedId: string | undefined;
 
 export function activate(context: vscode.ExtensionContext): { selectedTaskIds: () => string[] } {
-  provider = new TaskTreeProvider(new WorkspaceState(context.workspaceState));
+  state = new WorkspaceState(context.workspaceState);
+  provider = new TaskTreeProvider(state);
   view = vscode.window.createTreeView("codeTasks.tree", { treeDataProvider: provider, showCollapseAll: true, canSelectMany: true });
   context.subscriptions.push(provider.onDidChangeTreeData(onTreeChanged));
   highlighter = new Highlighter();
@@ -40,8 +44,10 @@ export function activate(context: vscode.ExtensionContext): { selectedTaskIds: (
 
   context.subscriptions.push(view, highlighter, statusBar);
   context.subscriptions.push(
-    vscode.commands.registerCommand("codeTasks.refresh", refreshNow),
+    vscode.commands.registerCommand("codeTasks.refresh", refreshAll),
     vscode.commands.registerCommand("codeTasks.groupByFolder", groupByFolder),
+    vscode.commands.registerCommand("codeTasks.groupByProject", groupByProject),
+    vscode.commands.registerCommand("codeTasks.chooseSolution", chooseSolution),
     vscode.commands.registerCommand("codeTasks.groupByOwner", groupByOwner),
     vscode.commands.registerCommand("codeTasks.myTasks", toggleMine),
     vscode.commands.registerCommand("codeTasks.branchOnly", toggleBranch),
@@ -70,6 +76,7 @@ export function activate(context: vscode.ExtensionContext): { selectedTaskIds: (
   watcher.onDidChange(onFileEvent);
   context.subscriptions.push(
     watcher,
+    vscode.workspace.onDidChangeWorkspaceFolders(onFoldersChanged),
     vscode.workspace.onDidSaveTextDocument(scheduleRefresh),
     vscode.workspace.onDidChangeTextDocument(onDocumentChanged),
     vscode.window.onDidChangeActiveTextEditor(onActiveEditorChanged),
@@ -103,15 +110,34 @@ async function refreshNow(): Promise<void> {
   }
   const source = new vscode.CancellationTokenSource();
   scanSource = source;
-  const result = await markNewTasks(scan(source.token));
+  const solution = state.solution();
+  const loaded = await projects.load(solution);
+  const result = await markNewTasks(scan(loaded.index, source.token));
   if (source.token.isCancellationRequested) {
     return;
   }
+  const name = solution && solution.substring(solution.lastIndexOf("/") + 1);
+  provider.setProjects(loaded.index.projects.length > 0, name && loaded.missingSolution ? name + " not found, showing all files" : name);
+  void vscode.commands.executeCommand("setContext", "codeTasks.hasProjects", loaded.index.projects.length > 0);
+  void vscode.commands.executeCommand("setContext", "codeTasks.hasSolutions", loaded.solutions.length > 0 || solution !== undefined);
   provider.setItems(result.items, result.base);
+}
+
+function refreshAll(): Promise<void> {
+  projects.clear();
+  return refreshNow();
+}
+
+function onFoldersChanged(): void {
+  projects.clear();
+  scheduleRefresh();
 }
 
 // Inside .git, only a commit, fetch, or branch switch can change which tasks are new.
 function onFileEvent(uri: vscode.Uri): void {
+  if (isProjectFile(uri.path)) {
+    projects.clear();
+  }
   const inside = /[\\/]\.git[\\/](.*)$/.exec(uri.fsPath);
   if (inside === null || /^(HEAD|packed-refs|refs[\\/].*)$/.test(inside[1])) {
     scheduleRefresh();
@@ -198,7 +224,7 @@ function onConfigurationChanged(event: vscode.ConfigurationChangeEvent): void {
   }
   highlighter.rebuildStyles();
   highlighter.applyAll();
-  void refreshNow();
+  void refreshAll();
 }
 
 function isVisible(document: vscode.TextDocument): boolean {
@@ -233,10 +259,45 @@ function onTreeChanged(): void {
 }
 
 function groupByFolder(): Promise<void> { return provider.setGroupBy("folder"); }
+function groupByProject(): Promise<void> { return provider.setGroupBy("project"); }
 function groupByFile(): Promise<void> { return provider.setGroupBy("file"); }
 function groupByTag(): Promise<void> { return provider.setGroupBy("tag"); }
 function groupByOwner(): Promise<void> { return provider.setGroupBy("owner"); }
 function groupFlat(): Promise<void> { return provider.setGroupBy("flat"); }
+
+async function chooseSolution(): Promise<void> {
+  const { solutions } = await projects.load(state.solution());
+  if (solutions.length === 0 && !state.solution()) {
+    void vscode.window.showInformationMessage("There is no .sln, .slnx, or .slnf file in this workspace.");
+    return;
+  }
+  interface SolutionItem extends vscode.QuickPickItem {
+    path: string | undefined;
+  }
+  const items: SolutionItem[] = [{ label: "$(files) All files", description: "No solution", path: undefined }];
+  for (const uri of solutions) {
+    const relative = relativePathOf(uri);
+    const name = relative.replace(/^.*[\\/]/, "");
+    items.push({ label: "$(project) " + name, description: relative === name ? "" : relative, path: uri.path });
+  }
+  for (const item of items) {
+    if (item.path === state.solution()) {
+      item.description = [item.description, "Current"].filter(Boolean).join(" \u00B7 ");
+    }
+  }
+  const picked = await vscode.window.showQuickPick(items, {
+    title: "Choose Solution",
+    placeHolder: "Show only tasks in the projects of a solution",
+    matchOnDescription: true
+  });
+  if (!picked || picked.path === state.solution()) {
+    return;
+  }
+  await state.setSolution(picked.path);
+  // Projects picked in the filter may not be in this solution.
+  await provider.setFilter({ ...provider.filter(), projects: [] });
+  await refreshAll();
+}
 
 function promptFilter(): Promise<void> { return showFilterMenu(provider); }
 // VS Code passes the clicked row, plus every selected row when several are selected.

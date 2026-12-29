@@ -1,9 +1,9 @@
 // Pure tree building with no VS Code dependency, so it can be unit tested.
-import { GroupBy, TaskRecord } from "./model";
+import { GroupBy, ProjectRef, TaskRecord } from "./model";
 import { ownerKey } from "./owner";
 import { priorityRank } from "./priority";
 
-export type GroupKind = "folder" | "file" | "tag" | "owner" | "task";
+export type GroupKind = "folder" | "project" | "file" | "tag" | "owner" | "task";
 
 export interface ModelNode<T extends TaskRecord> {
   kind: GroupKind;
@@ -24,8 +24,11 @@ export function buildTree<T extends TaskRecord>(tasks: T[], groupBy: GroupBy, ro
   if (groupBy === "tag" || groupBy === "owner") {
     return buildGroups(sorted, groupBy);
   }
+  if (groupBy === "project") {
+    return buildProjects(sorted);
+  }
   const files = buildFiles(sorted, groupBy);
-  return groupBy === "folder" ? buildFolders(files, rootName) : files;
+  return groupBy === "folder" ? groupRootFiles(buildFolders(files, "folder|"), rootName) : files;
 }
 
 export function compareTasksByLocation(a: TaskRecord, b: TaskRecord): number {
@@ -87,14 +90,18 @@ function buildGroups<T extends TaskRecord>(tasks: T[], kind: "tag" | "owner"): M
   return nodes.sort(compareGroups);
 }
 
-// Alphabetical, with the unassigned group last.
+// Alphabetical, with the group for tasks without a value last.
 function compareGroups<T extends TaskRecord>(a: ModelNode<T>, b: ModelNode<T>): number {
-  const aLast = a.id === "owner|";
-  const bLast = b.id === "owner|";
+  const aLast = isEmptyGroup(a);
+  const bLast = isEmptyGroup(b);
   if (aLast !== bLast) {
     return aLast ? 1 : -1;
   }
   return a.label.localeCompare(b.label);
+}
+
+export function isEmptyGroup<T extends TaskRecord>(node: ModelNode<T>): boolean {
+  return node.id === "owner|" || node.id === "project|";
 }
 
 function buildFiles<T extends TaskRecord>(tasks: T[], prefix: string): ModelNode<T>[] {
@@ -123,13 +130,41 @@ function lastSegment(path: string): string {
   return path.substring(Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")) + 1);
 }
 
-function buildFolders<T extends TaskRecord>(files: ModelNode<T>[], rootName: string): ModelNode<T>[] {
-  const root = createNode<T>("folder", "folder|", "", "");
+// Project, then folder, then file. A linked file is listed under every project it is in.
+function buildProjects<T extends TaskRecord>(tasks: T[]): ModelNode<T>[] {
+  const none: ProjectRef = { key: "", label: "No project", folder: "" };
+  const groups = new Map<string, { project: ProjectRef; tasks: T[] }>();
+  for (const task of tasks) {
+    for (const project of task.projects && task.projects.length > 0 ? task.projects : [none]) {
+      const group = groups.get(project.key);
+      if (group) {
+        group.tasks.push(task);
+      } else {
+        groups.set(project.key, { project: project, tasks: [task] });
+      }
+    }
+  }
+  const nodes: ModelNode<T>[] = [];
+  for (const { project, tasks: list } of groups.values()) {
+    const node = createNode<T>("project", "project|" + project.key, project.label, project.folder);
+    node.children = buildFolders(buildFiles(list, node.id), node.id + "|folder|", project.folder);
+    node.count = list.length;
+    node.newCount = countNew(list);
+    node.task = list[0];
+    nodes.push(node);
+  }
+  return nodes.sort(compareGroups);
+}
+
+// Folders above the base folder are left out. Files outside it keep their full path.
+function buildFolders<T extends TaskRecord>(files: ModelNode<T>[], prefix: string, base = ""): ModelNode<T>[] {
+  const root = createNode<T>("folder", prefix, "", "");
   const folders = new Map<string, ModelNode<T>>();
   for (const file of files) {
     let parent = root;
     const separator = /[\\/]/g;
-    let start = 0;
+    let start = base.length > 0 && /^[\\/]/.test(file.path.substring(base.length)) && file.path.startsWith(base) ? base.length + 1 : 0;
+    separator.lastIndex = start;
     let match = separator.exec(file.path);
     while (match !== null) {
       const path = file.path.substring(0, match.index);
@@ -137,7 +172,7 @@ function buildFolders<T extends TaskRecord>(files: ModelNode<T>[], rootName: str
       if (name.length > 0) {
         let folder = folders.get(path);
         if (!folder) {
-          folder = createNode<T>("folder", "folder|" + path, name, path);
+          folder = createNode<T>("folder", prefix + path, name, path);
           folder.task = file.task;
           folders.set(path, folder);
           parent.children.push(folder);
@@ -151,7 +186,7 @@ function buildFolders<T extends TaskRecord>(files: ModelNode<T>[], rootName: str
     }
     parent.children.push(file);
   }
-  return groupRootFiles(finishFolder(root).children, rootName);
+  return finishFolder(root).children;
 }
 
 // Files directly in the workspace folder get a folder row too, so every file sits under a folder.

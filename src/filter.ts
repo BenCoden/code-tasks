@@ -2,12 +2,15 @@
 import { TaskRecord } from "./model";
 import { ownerKey } from "./owner";
 
-export type Facet = "tags" | "owners" | "extensions";
+export type Facet = "tags" | "owners" | "projects" | "extensions";
+
+const FACETS: Facet[] = ["tags", "owners", "projects", "extensions"];
 
 export interface TaskFilter {
   text: string;
   tags: string[];
   owners: string[];      // owner keys; an empty string means unassigned
+  projects: string[];    // project keys; an empty string means no project
   extensions: string[];  // lower case with the dot; an empty string means no extension
   mine: boolean;
   branch: boolean;       // only tasks added on the current branch
@@ -20,12 +23,12 @@ export interface FacetValue {
 }
 
 export function emptyFilter(): TaskFilter {
-  return { text: "", tags: [], owners: [], extensions: [], mine: false, branch: false };
+  return { text: "", tags: [], owners: [], projects: [], extensions: [], mine: false, branch: false };
 }
 
 export function isFiltered(filter: TaskFilter): boolean {
   return filter.text.length > 0 || filter.tags.length > 0 || filter.owners.length > 0
-    || filter.extensions.length > 0 || filter.mine || filter.branch;
+    || filter.projects.length > 0 || filter.extensions.length > 0 || filter.mine || filter.branch;
 }
 
 export function extensionOf(relativePath: string): string {
@@ -33,21 +36,36 @@ export function extensionOf(relativePath: string): string {
   return match === null ? "" : match[1].toLowerCase();
 }
 
-export function facetKey(task: TaskRecord, facet: Facet): string {
-  if (facet === "tags") {
-    return task.tag;
-  }
-  return facet === "owners" ? ownerKey(task.owner) : extensionOf(task.relativePath);
+interface FacetEntry {
+  key: string;
+  label: string;
 }
 
-export function facetLabel(task: TaskRecord, facet: Facet): string {
-  if (facet === "owners") {
-    return task.owner;
+// The values a task has for a facet. Only projects can give more than one.
+function facetEntries(task: TaskRecord, facet: Facet): FacetEntry[] {
+  if (facet === "projects") {
+    return task.projects && task.projects.length > 0 ? task.projects : [{ key: "", label: "" }];
   }
-  return facetKey(task, facet);
+  if (facet === "owners") {
+    return [{ key: ownerKey(task.owner), label: task.owner }];
+  }
+  const key = facet === "tags" ? task.tag : extensionOf(task.relativePath);
+  return [{ key: key, label: key }];
+}
+
+function hasSelected(task: TaskRecord, facet: Facet, selected: string[]): boolean {
+  for (const entry of facetEntries(task, facet)) {
+    if (selected.includes(entry.key)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 export function emptyLabel(facet: Facet): string {
+  if (facet === "projects") {
+    return "No project";
+  }
   return facet === "owners" ? "Unassigned" : "No extension";
 }
 
@@ -58,10 +76,9 @@ export function matchesFilter(task: TaskRecord, filter: TaskFilter, myNames: str
       return false;
     }
   }
-  const facets: Facet[] = ["tags", "owners", "extensions"];
-  for (const facet of facets) {
+  for (const facet of FACETS) {
     const selected = filter[facet];
-    if (facet !== ignore && selected.length > 0 && !selected.includes(facetKey(task, facet))) {
+    if (facet !== ignore && selected.length > 0 && !hasSelected(task, facet, selected)) {
       return false;
     }
   }
@@ -102,18 +119,20 @@ export function facetValues(tasks: TaskRecord[], facet: Facet, filter: TaskFilte
   }
   const named = new Set<string>();
   for (const task of tasks) {
-    const key = facetKey(task, facet);
-    let value = values.get(key);
-    if (!value) {
-      value = { key: key, label: key, count: 0 };
-      values.set(key, value);
-    }
-    if (!named.has(key)) {
-      named.add(key);
-      value.label = key.length > 0 ? facetLabel(task, facet) : emptyLabel(facet);
-    }
-    if (matchesFilter(task, filter, myNames, facet)) {
-      value.count++;
+    const matches = matchesFilter(task, filter, myNames, facet);
+    for (const { key, label } of facetEntries(task, facet)) {
+      let value = values.get(key);
+      if (!value) {
+        value = { key: key, label: key, count: 0 };
+        values.set(key, value);
+      }
+      if (!named.has(key)) {
+        named.add(key);
+        value.label = key.length > 0 ? label : emptyLabel(facet);
+      }
+      if (matches) {
+        value.count++;
+      }
     }
   }
   return Array.from(values.values()).sort(compareFacetValues);
@@ -131,8 +150,7 @@ export function describeFilter(tasks: TaskRecord[], filter: TaskFilter, visible:
   if (filter.mine) {
     parts.push("My tasks");
   }
-  const facets: Facet[] = ["tags", "owners", "extensions"];
-  for (const facet of facets) {
+  for (const facet of FACETS) {
     if (filter[facet].length > 0) {
       parts.push(labelsFor(tasks, facet, filter[facet]).join(", "));
     }
@@ -147,16 +165,18 @@ export function describeFilter(tasks: TaskRecord[], filter: TaskFilter, visible:
 export function labelsFor(tasks: TaskRecord[], facet: Facet, keys: string[]): string[] {
   const labels: string[] = [];
   for (const key of keys) {
-    let label = key.length > 0 ? key : emptyLabel(facet);
-    if (key.length > 0) {
-      for (const task of tasks) {
-        if (facetKey(task, facet) === key) {
-          label = facetLabel(task, facet);
-          break;
-        }
-      }
-    }
-    labels.push(label);
+    labels.push(key.length > 0 ? labelFor(tasks, facet, key) : emptyLabel(facet));
   }
   return labels;
+}
+
+function labelFor(tasks: TaskRecord[], facet: Facet, key: string): string {
+  for (const task of tasks) {
+    for (const entry of facetEntries(task, facet)) {
+      if (entry.key === key) {
+        return entry.label;
+      }
+    }
+  }
+  return key;
 }

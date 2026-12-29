@@ -216,4 +216,70 @@ describe("extension", function () {
       await vscode.commands.executeCommand("codeTasks.refresh");
     }
   });
+
+  describe("with a solution", function () {
+    const folder = function () { return path.join(vscode.workspace.workspaceFolders[0].uri.fsPath, "shop"); };
+
+    function write(name, text) {
+      const file = path.join(folder(), name);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, text);
+    }
+
+    async function shownFiles() {
+      return (await exportJson()).map(function (r) { return r.file; });
+    }
+
+    async function waitForFiles(expected) {
+      const deadline = Date.now() + 10000;
+      let files = await shownFiles();
+      while (Date.now() < deadline && JSON.stringify(files) !== JSON.stringify(expected)) {
+        await new Promise(function wait(resolve) { setTimeout(resolve, 100); });
+        files = await shownFiles();
+      }
+      assert.deepStrictEqual(files, expected);
+    }
+
+    async function choose(name) {
+      const original = vscode.window.showQuickPick;
+      vscode.window.showQuickPick = async function pick(items) {
+        return items.find(function (i) { return i.label.endsWith(name); });
+      };
+      try {
+        await vscode.commands.executeCommand("codeTasks.chooseSolution");
+      } finally {
+        vscode.window.showQuickPick = original;
+      }
+    }
+
+    before(async function () {
+      write("Shop.sln", 'Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Web", "Web\\Web.csproj", "{1}"\r\nEndProject\r\n');
+      write("Web/Web.csproj", '<Project Sdk="Microsoft.NET.Sdk" />');
+      write("Web/Home.cs", "// TODO page\n");
+      write("Old/Old.csproj", '<Project><ItemGroup><Compile Include="Tax.cs" /></ItemGroup></Project>');
+      write("Old/Tax.cs", "// TODO tax\n");
+      await vscode.commands.executeCommand("codeTasks.refresh");
+    });
+
+    after(async function () {
+      await choose("All files");
+      await vscode.commands.executeCommand("codeTasks.groupByFolder");
+      fs.rmSync(folder(), { recursive: true });
+      await vscode.commands.executeCommand("codeTasks.refresh");
+    });
+
+    it("shows only its tasks, and all of them again after choosing All files", async function () {
+      await choose("Shop.sln");
+      assert.deepStrictEqual(await shownFiles(), ["shop/Web/Home.cs"]);
+      await vscode.commands.executeCommand("codeTasks.groupByProject");
+      await choose("All files");
+      assert.strictEqual((await shownFiles()).length, 5);
+    });
+
+    it("notices when a project is added to it", async function () {
+      await choose("Shop.sln");
+      fs.appendFileSync(path.join(folder(), "Shop.sln"), 'Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Old", "Old\\Old.csproj", "{2}"\r\nEndProject\r\n');
+      await waitForFiles(["shop/Old/Tax.cs", "shop/Web/Home.cs"]);
+    });
+  });
 });
