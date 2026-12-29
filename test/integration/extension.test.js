@@ -175,6 +175,14 @@ describe("extension", function () {
     );
     try {
       await vscode.commands.executeCommand("codeTasks.refresh");
+      const deadline = Date.now() + 3000;
+      while (Date.now() < deadline) {
+        const rows = await exportJson();
+        if (rows.some(function hasFile(r) { return r.file === "priority-nav.js"; })) {
+          break;
+        }
+        await new Promise(function wait(resolve) { setTimeout(resolve, 50); });
+      }
       await vscode.window.showTextDocument(file, { selection: new vscode.Range(0, 0, 0, 0) });
 
       await vscode.commands.executeCommand("codeTasks.next");
