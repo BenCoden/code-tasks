@@ -1,6 +1,7 @@
 // Pure tree building with no VS Code dependency, so it can be unit tested.
 import { GroupBy, TaskRecord } from "./model";
 import { ownerKey } from "./owner";
+import { priorityRank } from "./priority";
 
 export type GroupKind = "folder" | "file" | "tag" | "owner" | "task";
 
@@ -27,9 +28,14 @@ export function buildTree<T extends TaskRecord>(tasks: T[], groupBy: GroupBy, ro
   return groupBy === "folder" ? buildFolders(files, rootName) : files;
 }
 
-export function compareTasks(a: TaskRecord, b: TaskRecord): number {
+export function compareTasksByLocation(a: TaskRecord, b: TaskRecord): number {
   const byPath = a.relativePath.localeCompare(b.relativePath);
   return byPath !== 0 ? byPath : a.line - b.line;
+}
+
+export function compareTasks(a: TaskRecord, b: TaskRecord): number {
+  const byPriority = priorityRank(a.priority) - priorityRank(b.priority);
+  return byPriority !== 0 ? byPriority : compareTasksByLocation(a, b);
 }
 
 function createNode<T extends TaskRecord>(kind: GroupKind, id: string, label: string, path: string): ModelNode<T> {

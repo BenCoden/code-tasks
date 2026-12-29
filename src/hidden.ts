@@ -45,3 +45,17 @@ export function addHidden(hidden: HiddenEntry[], added: HiddenEntry[]): HiddenEn
   }
   return result;
 }
+
+export function removeHidden(hidden: HiddenEntry[], removed: HiddenEntry[]): HiddenEntry[] {
+  const result: HiddenEntry[] = [];
+  for (const existing of hidden) {
+    let drop = false;
+    for (const entry of removed) {
+      drop = drop || (existing.kind === entry.kind && existing.path === entry.path);
+    }
+    if (!drop) {
+      result.push(existing);
+    }
+  }
+  return result;
+}

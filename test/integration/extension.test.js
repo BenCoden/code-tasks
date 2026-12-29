@@ -15,11 +15,11 @@ async function exportJson() {
   return JSON.parse(vscode.window.activeTextEditor.document.getText());
 }
 
-async function changeTag(uri, line) {
+async function changeTag(uri, line, lineText) {
   const original = vscode.window.showQuickPick;
   vscode.window.showQuickPick = async function pick() { return "BUG"; };
   try {
-    await vscode.commands.executeCommand("codeTasks.changeTag", { kind: "task", task: { tag: "TODO", uri: uri, line: line, column: 3 } });
+    await vscode.commands.executeCommand("codeTasks.changeTag", { kind: "task", task: { tag: "TODO", uri: uri, line: line, column: 3, lineText: lineText } });
   } finally {
     vscode.window.showQuickPick = original;
   }
@@ -110,7 +110,7 @@ describe("extension", function () {
 
   it("changes a tag and saves a file that had no other edits", async function () {
     const file = tempFile("clean.js", "// TODO x\n");
-    await changeTag(vscode.Uri.file(file), 0);
+    await changeTag(vscode.Uri.file(file), 0, "// TODO x");
     assert.strictEqual(fs.readFileSync(file, "utf8"), "// BUG x\n");
   });
 
@@ -120,14 +120,24 @@ describe("extension", function () {
     const edit = new vscode.WorkspaceEdit();
     edit.insert(document.uri, new vscode.Position(1, 0), "half finished");
     await vscode.workspace.applyEdit(edit);
-    await changeTag(document.uri, 0);
+    await changeTag(document.uri, 0, "// TODO x");
     assert.strictEqual(document.getText(), "// BUG x\nhalf finished");
     assert.strictEqual(fs.readFileSync(file, "utf8"), "// TODO x\n");
   });
 
+  it("does not change the tag of a different task that moved onto the line", async function () {
+    const file = tempFile("moved-tag.js", "// TODO alpha\n// TODO beta\n");
+    const document = await vscode.workspace.openTextDocument(file);
+    const edit = new vscode.WorkspaceEdit();
+    edit.insert(document.uri, new vscode.Position(0, 0), "// new line\n");
+    await vscode.workspace.applyEdit(edit);
+    await changeTag(document.uri, 1, "// TODO beta");
+    assert.strictEqual(document.getText(), "// new line\n// TODO alpha\n// TODO beta\n");
+  });
+
   it("leaves the file alone when the task's line is gone", async function () {
     const file = tempFile("short.js", "x");
-    await changeTag(vscode.Uri.file(file), 9);
+    await changeTag(vscode.Uri.file(file), 9, "// TODO x");
     assert.strictEqual(fs.readFileSync(file, "utf8"), "x");
   });
 
@@ -164,5 +174,46 @@ describe("extension", function () {
     const editor = vscode.window.activeTextEditor;
     editor.selection = new vscode.Selection(2, 0, 2, 0);
     assert.ok(await waitForSelection(api, "a.js|2|"));
+  });
+
+  it("navigates Next and Previous in file and line order even when a task has priority", async function () {
+    const folder = vscode.workspace.workspaceFolders[0].uri;
+    const file = vscode.Uri.joinPath(folder, "priority-nav.js");
+    fs.writeFileSync(
+      file.fsPath,
+      ["// TODO first", "// TODO second", "// TODO! third", "// TODO fourth"].join("\n") + "\n"
+    );
+    try {
+      await vscode.commands.executeCommand("codeTasks.refresh");
+      const deadline = Date.now() + 3000;
+      while (Date.now() < deadline) {
+        const rows = await exportJson();
+        if (rows.some(function hasFile(r) { return r.file === "priority-nav.js"; })) {
+          break;
+        }
+        await new Promise(function wait(resolve) { setTimeout(resolve, 50); });
+      }
+      await vscode.window.showTextDocument(file, { selection: new vscode.Range(0, 0, 0, 0) });
+
+      await vscode.commands.executeCommand("codeTasks.next");
+      assert.strictEqual(vscode.window.activeTextEditor.selection.active.line, 1);
+
+      await vscode.commands.executeCommand("codeTasks.next");
+      assert.strictEqual(vscode.window.activeTextEditor.selection.active.line, 2);
+
+      await vscode.commands.executeCommand("codeTasks.next");
+      assert.strictEqual(vscode.window.activeTextEditor.selection.active.line, 3);
+
+      await vscode.commands.executeCommand("codeTasks.previous");
+      assert.strictEqual(vscode.window.activeTextEditor.selection.active.line, 2);
+
+      await vscode.commands.executeCommand("codeTasks.previous");
+      assert.strictEqual(vscode.window.activeTextEditor.selection.active.line, 1);
+    } finally {
+      if (fs.existsSync(file.fsPath)) {
+        fs.unlinkSync(file.fsPath);
+      }
+      await vscode.commands.executeCommand("codeTasks.refresh");
+    }
   });
 });

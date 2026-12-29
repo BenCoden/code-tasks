@@ -1,6 +1,6 @@
 import * as assert from "node:assert";
 import { applyFilter, describeFilter, emptyFilter, extensionOf, facetValues } from "../../src/filter";
-import { addHidden, HiddenEntry, withoutHidden } from "../../src/hidden";
+import { addHidden, HiddenEntry, removeHidden, withoutHidden } from "../../src/hidden";
 import { TaskRecord } from "../../src/model";
 import { OwnerFormat, parseOwner } from "../../src/owner";
 import { parseText } from "../../src/parser";
@@ -143,5 +143,14 @@ describe("hidden", function () {
   it("does not add the same entry twice", function () {
     const entry: HiddenEntry = { kind: "file", path: "a" };
     assert.strictEqual(addHidden([entry], [entry, { kind: "folder", path: "a" }]).length, 2);
+  });
+
+  it("removes only the specified entries matching kind and path", function () {
+    const fileA: HiddenEntry = { kind: "file", path: "a" };
+    const folderA: HiddenEntry = { kind: "folder", path: "a" };
+    const fileB: HiddenEntry = { kind: "file", path: "b" };
+    assert.deepStrictEqual(removeHidden([fileA, folderA, fileB], [fileA]), [folderA, fileB]);
+    assert.deepStrictEqual(removeHidden([fileA, folderA, fileB], [folderA, fileB]), [fileA]);
+    assert.deepStrictEqual(removeHidden([fileA], [{ kind: "file", path: "missing" }]), [fileA]);
   });
 });
