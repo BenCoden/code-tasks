@@ -270,10 +270,10 @@ describe("extension", function () {
 
     it("shows only its tasks, and all of them again after choosing All files", async function () {
       await choose("Shop.sln");
-      assert.deepStrictEqual(await shownFiles(), ["shop/Web/Home.cs"]);
+      await waitForFiles(["shop/Web/Home.cs"]);
       await vscode.commands.executeCommand("codeTasks.groupByProject");
       await choose("All files");
-      assert.strictEqual((await shownFiles()).length, 5);
+      await waitForFiles(["a.js", "a.js", "b.py", "shop/Old/Tax.cs", "shop/Web/Home.cs"]);
     });
 
     it("notices when a project is added to it", async function () {
