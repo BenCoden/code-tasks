@@ -15,11 +15,11 @@ async function exportJson() {
   return JSON.parse(vscode.window.activeTextEditor.document.getText());
 }
 
-async function changeTag(uri, line) {
+async function changeTag(uri, line, lineText) {
   const original = vscode.window.showQuickPick;
   vscode.window.showQuickPick = async function pick() { return "BUG"; };
   try {
-    await vscode.commands.executeCommand("codeTasks.changeTag", { kind: "task", task: { tag: "TODO", uri: uri, line: line, column: 3 } });
+    await vscode.commands.executeCommand("codeTasks.changeTag", { kind: "task", task: { tag: "TODO", uri: uri, line: line, column: 3, lineText: lineText } });
   } finally {
     vscode.window.showQuickPick = original;
   }
@@ -110,7 +110,7 @@ describe("extension", function () {
 
   it("changes a tag and saves a file that had no other edits", async function () {
     const file = tempFile("clean.js", "// TODO x\n");
-    await changeTag(vscode.Uri.file(file), 0);
+    await changeTag(vscode.Uri.file(file), 0, "// TODO x");
     assert.strictEqual(fs.readFileSync(file, "utf8"), "// BUG x\n");
   });
 
@@ -120,14 +120,24 @@ describe("extension", function () {
     const edit = new vscode.WorkspaceEdit();
     edit.insert(document.uri, new vscode.Position(1, 0), "half finished");
     await vscode.workspace.applyEdit(edit);
-    await changeTag(document.uri, 0);
+    await changeTag(document.uri, 0, "// TODO x");
     assert.strictEqual(document.getText(), "// BUG x\nhalf finished");
     assert.strictEqual(fs.readFileSync(file, "utf8"), "// TODO x\n");
   });
 
+  it("does not change the tag of a different task that moved onto the line", async function () {
+    const file = tempFile("moved-tag.js", "// TODO alpha\n// TODO beta\n");
+    const document = await vscode.workspace.openTextDocument(file);
+    const edit = new vscode.WorkspaceEdit();
+    edit.insert(document.uri, new vscode.Position(0, 0), "// new line\n");
+    await vscode.workspace.applyEdit(edit);
+    await changeTag(document.uri, 1, "// TODO beta");
+    assert.strictEqual(document.getText(), "// new line\n// TODO alpha\n// TODO beta\n");
+  });
+
   it("leaves the file alone when the task's line is gone", async function () {
     const file = tempFile("short.js", "x");
-    await changeTag(vscode.Uri.file(file), 9);
+    await changeTag(vscode.Uri.file(file), 9, "// TODO x");
     assert.strictEqual(fs.readFileSync(file, "utf8"), "x");
   });
 

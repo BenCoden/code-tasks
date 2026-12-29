@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Fixed Change Tag... changing the wrong task when unsaved edits had moved another task onto its line.
+
 ## 0.4.2
 Thanks to @elmehdibajji45-lang for both features.
 - Added `codeTasks.followCursor` to highlight the matching task in the tree as the editor cursor moves.
