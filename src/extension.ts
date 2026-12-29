@@ -150,11 +150,9 @@ function onFileListed(uri: vscode.Uri): void {
   if (onGitEvent(uri)) {
     return;
   }
-  if (isProjectFile(uri.path)) {
-    projects.clear();
-  }
-  scanner.forget(uri);
-  scanner.listAgain();
+  // It can be a folder with projects in it.
+  projects.clear();
+  scanner.listAgain(uri);
   scheduleRefresh();
 }
 

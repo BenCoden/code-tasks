@@ -42,6 +42,11 @@ function tempFile(name, text) {
   return file;
 }
 
+// Outside the workspace but on the same drive, so a folder can be moved there.
+function outsideFolder() {
+  return fs.mkdtempSync(path.join(vscode.workspace.workspaceFolders[0].uri.fsPath, "..", "outside-"));
+}
+
 async function waitForSelection(api, fragment) {
   const deadline = Date.now() + 10000;
   while (Date.now() < deadline) {
@@ -237,6 +242,14 @@ describe("extension", function () {
       await waitForText(["first"]);
       fs.writeFileSync(file, "// TODO second\n");
       await waitForText(["second"]);
+      // The watcher reports a moved folder as one change, without the files in it.
+      const away = outsideFolder();
+      fs.renameSync(folder, path.join(away, "watched"));
+      await waitForText([]);
+      fs.writeFileSync(path.join(away, "watched", "one.js"), "// TODO third\n");
+      fs.renameSync(path.join(away, "watched"), folder);
+      await waitForText(["third"]);
+      fs.rmSync(away, { recursive: true });
     } finally {
       fs.rmSync(folder, { recursive: true });
     }
@@ -306,6 +319,18 @@ describe("extension", function () {
       await choose("Shop.sln");
       fs.appendFileSync(path.join(folder(), "Shop.sln"), 'Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Old", "Old\\Old.csproj", "{2}"\r\nEndProject\r\n');
       await waitForFiles(["shop/Old/Tax.cs", "shop/Web/Home.cs"]);
+    });
+
+    it("notices when a folder with a project is replaced", async function () {
+      const outside = outsideFolder();
+      const away = path.join(outside, "Old");
+      fs.renameSync(path.join(folder(), "Old"), away);
+      await waitForFiles(["shop/Web/Home.cs"]);
+      fs.writeFileSync(path.join(away, "Old.csproj"), '<Project><ItemGroup><Compile Include="Other.cs" /></ItemGroup></Project>');
+      fs.writeFileSync(path.join(away, "Other.cs"), "// TODO other\n");
+      fs.renameSync(away, path.join(folder(), "Old"));
+      await waitForFiles(["shop/Old/Other.cs", "shop/Web/Home.cs"]);
+      fs.rmSync(outside, { recursive: true });
     });
   });
 });

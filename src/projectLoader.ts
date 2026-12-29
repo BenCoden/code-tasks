@@ -24,11 +24,20 @@ export class ProjectLoader {
   }
 
   // The solution is the path of its URI, or undefined for the whole workspace.
-  load(solution: string | undefined): Promise<LoadedProjects> {
+  async load(solution: string | undefined): Promise<LoadedProjects> {
     if (!this.loaded) {
       this.loaded = readAll(solution);
     }
-    return this.loaded;
+    const loaded = this.loaded;
+    try {
+      return await loaded;
+    } catch (error) {
+      // The next scan tries again.
+      if (this.loaded === loaded) {
+        this.loaded = undefined;
+      }
+      throw error;
+    }
   }
 }
 
