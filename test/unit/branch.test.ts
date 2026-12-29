@@ -77,6 +77,14 @@ describe("branch changes", function () {
     assert.strictEqual(isAdded(await read("", join(repo, "src")), "a.cs", 1, "// TODO committed"), true);
   });
 
+  it("finds the base again after a branch moved", async function () {
+    assert.strictEqual((await read()).base, "develop");
+    git("branch", "trunk");
+    assert.strictEqual((await read()).base, "trunk");
+    git("branch", "-D", "trunk");
+    assert.strictEqual((await read()).base, "develop");
+  });
+
   it("returns nothing outside a repository or without git", async function () {
     assert.strictEqual(await readBranchChanges(tmpdir(), "", "git"), undefined);
     assert.strictEqual(await readBranchChanges(repo, "", "no-such-git"), undefined);

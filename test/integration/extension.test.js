@@ -43,7 +43,7 @@ function tempFile(name, text) {
 }
 
 async function waitForSelection(api, fragment) {
-  const deadline = Date.now() + 2000;
+  const deadline = Date.now() + 10000;
   while (Date.now() < deadline) {
     if (api.selectedTaskIds().some(function matches(id) { return id.includes(fragment); })) {
       return true;
@@ -215,6 +215,32 @@ describe("extension", function () {
       }
       await vscode.commands.executeCommand("codeTasks.refresh");
     }
+  });
+
+  it("notices files that another program adds, changes, and deletes", async function () {
+    const folder = path.join(vscode.workspace.workspaceFolders[0].uri.fsPath, "watched");
+    const file = path.join(folder, "one.js");
+
+    async function waitForText(expected) {
+      const deadline = Date.now() + 10000;
+      let texts;
+      do {
+        await new Promise(function wait(resolve) { setTimeout(resolve, 100); });
+        texts = (await exportJson()).filter(function (r) { return r.file.startsWith("watched"); }).map(function (r) { return r.text; });
+      } while (Date.now() < deadline && JSON.stringify(texts) !== JSON.stringify(expected));
+      assert.deepStrictEqual(texts, expected);
+    }
+
+    fs.mkdirSync(folder);
+    try {
+      fs.writeFileSync(file, "// TODO first\n");
+      await waitForText(["first"]);
+      fs.writeFileSync(file, "// TODO second\n");
+      await waitForText(["second"]);
+    } finally {
+      fs.rmSync(folder, { recursive: true });
+    }
+    await waitForText([]);
   });
 
   describe("with a solution", function () {

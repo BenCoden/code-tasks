@@ -1,27 +1,106 @@
 import * as vscode from "vscode";
 import * as config from "./config";
-import { parseText } from "./parser";
+import { ParserOptions, parseText, TaskMatch } from "./parser";
 import { ProjectRef, TaskItem } from "./model";
 import { ProjectIndex } from "./projects";
 
 const decoder = new TextDecoder("utf-8");
 
-export async function scan(projects: ProjectIndex, token?: vscode.CancellationToken): Promise<TaskItem[]> {
-  const mode = config.scope();
-  if (mode === "currentFile") {
-    const editor = vscode.window.activeTextEditor;
-    return editor ? scanDocument(editor.document, projects) : [];
+// How many files are read at the same time.
+const READERS = 16;
+
+// Keeps the tasks of every file, so a scan only reads files that changed since the last one.
+export class Scanner {
+  // Promises, so a file that changes while it is read is read again by the next scan.
+  private files: Thenable<vscode.Uri[]> | undefined;
+  private readonly tasks = new Map<string, Promise<TaskMatch[]>>();
+
+  // Reads everything again, for example after the tags or the include pattern changed.
+  clear(): void {
+    this.files = undefined;
+    this.tasks.clear();
   }
-  if (mode === "openFiles") {
-    const results: TaskItem[] = [];
+
+  // Call when a file or folder was added or deleted.
+  listAgain(): void {
+    this.files = undefined;
+  }
+
+  // Call when a file changed. Returns false for a file that isn't part of the scan.
+  forget(uri: vscode.Uri): boolean {
+    return this.tasks.delete(uri.toString());
+  }
+
+  async scan(projects: ProjectIndex, token: vscode.CancellationToken): Promise<TaskItem[]> {
+    const mode = config.scope();
+    if (mode === "currentFile") {
+      const editor = vscode.window.activeTextEditor;
+      return editor ? scanDocument(editor.document, projects) : [];
+    }
+    if (mode === "openFiles") {
+      const results: TaskItem[] = [];
+      for (const document of vscode.workspace.textDocuments) {
+        if (document.uri.scheme === "file" || document.uri.scheme === "untitled") {
+          results.push(...scanDocument(document, projects));
+        }
+      }
+      return results;
+    }
+    return this.scanWorkspace(projects, token);
+  }
+
+  private async scanWorkspace(projects: ProjectIndex, token: vscode.CancellationToken): Promise<TaskItem[]> {
+    if (!this.files) {
+      const exclude = config.exclude();
+      this.files = vscode.workspace.findFiles(config.include(), exclude.length > 0 ? exclude : undefined);
+    }
+    const uris = await this.files;
+    const openDocuments = new Map<string, vscode.TextDocument>();
     for (const document of vscode.workspace.textDocuments) {
-      if (document.uri.scheme === "file" || document.uri.scheme === "untitled") {
-        results.push(...scanDocument(document, projects));
+      openDocuments.set(document.uri.toString(), document);
+    }
+    const options = config.parserOptions();
+    const maxBytes = config.maxFileSizeKb() * 1024;
+    // One list for each file, so the order doesn't depend on which file is read first.
+    const results: TaskItem[][] = [];
+    const tasks = this.tasks;
+    let next = 0;
+
+    async function readNext(): Promise<void> {
+      while (next < uris.length && !token.isCancellationRequested) {
+        const index = next++;
+        const uri = uris[index];
+        const owners = projects.projectsOf(uri.path);
+        if (projects.isScoped() && owners.length === 0) {
+          continue;
+        }
+        const key = uri.toString();
+        let found = tasks.get(key);
+        if (!found) {
+          found = readTasks(uri, maxBytes, options);
+          tasks.set(key, found);
+        }
+        // An open file can have edits that aren't saved.
+        const open = openDocuments.get(key);
+        const matches = open ? parseText(open.getText(), options) : await found;
+        if (matches.length > 0) {
+          results[index] = attachUri(matches, uri, owners);
+        }
       }
     }
-    return results;
+
+    const readers: Promise<void>[] = [];
+    for (let i = 0; i < READERS; i++) {
+      readers.push(readNext());
+    }
+    await Promise.all(readers);
+    return results.flat();
   }
-  return scanWorkspace(projects, token);
+}
+
+async function readTasks(uri: vscode.Uri, maxBytes: number, options: ParserOptions): Promise<TaskMatch[]> {
+  const text = await readText(uri, maxBytes);
+  return text === undefined ? [] : parseText(text, options);
 }
 
 function scanDocument(document: vscode.TextDocument, projects: ProjectIndex): TaskItem[] {
@@ -30,37 +109,6 @@ function scanDocument(document: vscode.TextDocument, projects: ProjectIndex): Ta
     return [];
   }
   return attachUri(parseText(document.getText(), config.parserOptions()), document.uri, found);
-}
-
-async function scanWorkspace(projects: ProjectIndex, token?: vscode.CancellationToken): Promise<TaskItem[]> {
-  const exclude = config.exclude();
-  const uris = await vscode.workspace.findFiles(config.include(), exclude.length > 0 ? exclude : undefined, undefined, token);
-  const options = config.parserOptions();
-  const maxBytes = config.maxFileSizeKb() * 1024;
-  const openDocuments = new Map<string, vscode.TextDocument>();
-  for (const document of vscode.workspace.textDocuments) {
-    openDocuments.set(document.uri.toString(), document);
-  }
-  const results: TaskItem[] = [];
-  for (const uri of uris) {
-    if (token && token.isCancellationRequested) {
-      break;
-    }
-    const found = projects.projectsOf(uri.path);
-    if (projects.isScoped() && found.length === 0) {
-      continue;
-    }
-    const open = openDocuments.get(uri.toString());
-    if (open) {
-      results.push(...attachUri(parseText(open.getText(), options), uri, found));
-      continue;
-    }
-    const text = await readText(uri, maxBytes);
-    if (text !== undefined) {
-      results.push(...attachUri(parseText(text, options), uri, found));
-    }
-  }
-  return results;
 }
 
 async function readText(uri: vscode.Uri, maxBytes: number): Promise<string | undefined> {
@@ -89,7 +137,7 @@ function looksBinary(bytes: Uint8Array): boolean {
   return false;
 }
 
-function attachUri(matches: ReturnType<typeof parseText>, uri: vscode.Uri, projects: ProjectRef[]): TaskItem[] {
+function attachUri(matches: TaskMatch[], uri: vscode.Uri, projects: ProjectRef[]): TaskItem[] {
   const items: TaskItem[] = [];
   const relativePath = relativePathOf(uri);
   for (const match of matches) {
