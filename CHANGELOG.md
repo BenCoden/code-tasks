@@ -2,6 +2,7 @@
 
 ## Unreleased
 - Added priority marker support (`TODO!`, `P1`, `P2`, `P3`), sorting priority tasks to the top.
+- Added Unhide... to pick specific hidden folders and files to show again, while keeping Unhide All.
 
 ## 0.4.3
 Thanks to @elmehdibajji45-lang for this feature.
