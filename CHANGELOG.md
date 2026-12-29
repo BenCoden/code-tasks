@@ -1,13 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.4.4
+Thanks to @elmehdibajji45-lang for priority markers and @Akash-C17 for Unhide.
 - Added priority marker support (`TODO!`, `P1`, `P2`, `P3`), sorting priority tasks to the top.
 - Added Unhide... to pick specific hidden folders and files to show again, while keeping Unhide All.
+- Fixed Change Tag... changing the wrong task when unsaved edits had moved another task onto its line.
 
 ## 0.4.3
 Thanks to @elmehdibajji45-lang for this feature.
 - Added clickable `AB#1234` and `#1234` work item / issue links in task comments via `codeTasks.azureDevOpsUrl` and `codeTasks.issueUrl`.
-- Fixed Change Tag... changing the wrong task when unsaved edits had moved another task onto its line.
 
 ## 0.4.2
 Thanks to @elmehdibajji45-lang for both features.

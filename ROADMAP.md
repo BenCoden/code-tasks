@@ -11,6 +11,7 @@ Each version below has a [GitHub milestone](https://github.com/BenCoden/code-tas
 - **0.4.1:** copy a task ([#8](https://github.com/BenCoden/code-tasks/issues/8)) and change its tag ([#10](https://github.com/BenCoden/code-tasks/issues/10)) from the right-click menu.
 - **0.4.2:** assign an owner from the right-click menu ([#9](https://github.com/BenCoden/code-tasks/issues/9)) and highlight the task under the cursor ([#14](https://github.com/BenCoden/code-tasks/issues/14)).
 - **0.4.3:** work item and issue numbers in tasks are clickable ([#13](https://github.com/BenCoden/code-tasks/issues/13)).
+- **0.4.4:** priority markers sort tasks to the top ([#12](https://github.com/BenCoden/code-tasks/issues/12)), and unhide a single folder or file ([#7](https://github.com/BenCoden/code-tasks/issues/7)).
 
 ## Next
 
@@ -22,7 +23,6 @@ Show only the tasks in the solution or project being worked on.
 - Read files from both new-style and older projects ([#4](https://github.com/BenCoden/code-tasks/issues/4))
 - Filter by project ([#5](https://github.com/BenCoden/code-tasks/issues/5))
 - View by project ([#6](https://github.com/BenCoden/code-tasks/issues/6))
-- Unhide a single folder or file ([#7](https://github.com/BenCoden/code-tasks/issues/7))
 
 ### 0.6: Row actions
 
@@ -35,7 +35,6 @@ Act on a task without leaving the panel.
 Show which tasks matter most and what they relate to.
 
 - Show who wrote a task and when ([#11](https://github.com/BenCoden/code-tasks/issues/11))
-- Support priority markers ([#12](https://github.com/BenCoden/code-tasks/issues/12))
 
 ### 1.0: Full release
 
