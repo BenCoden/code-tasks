@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.6.1
+- With Sort by Oldest on, tasks now show right away and are sorted once their dates are in. The list used to stay empty until every date was found, also each time VS Code opened. A progress bar shows meanwhile.
+
 ## 0.6.0
 - Hover over a task to see who wrote it, when, and in which commit. The author comes from git blame, so it can differ from the owner of the task.
 - Added Sort by Oldest to the **...** menu. It puts the oldest tasks first and shows the age and author on each row. Sort by Priority switches back.

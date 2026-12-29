@@ -23,6 +23,9 @@ import { parseText } from "./parser";
 import { formatTasksAsLinks, formatTasksAsMarkdown } from "./taskFormat";
 import { replaceTaskTag } from "./taskTag";
 
+// Milliseconds before tasks are shown without waiting for their dates.
+const LOOKUP_WAIT = 250;
+
 let provider: TaskTreeProvider;
 let state: WorkspaceState;
 const projects = new ProjectLoader();
@@ -126,12 +129,28 @@ async function refreshNow(): Promise<void> {
   void vscode.commands.executeCommand("setContext", "codeTasks.hasProjects", loaded.index.projects.length > 0);
   void vscode.commands.executeCommand("setContext", "codeTasks.hasSolutions", loaded.solutions.length > 0 || solution !== undefined);
   if (state.sortBy() === "oldest") {
-    await authors.addTo(result.items, source.token);
+    authors.addKnown(result.items);
+    const lookup = authors.addTo(result.items, source.token);
+    if (!(await isDoneSoon(lookup)) && !source.token.isCancellationRequested) {
+      provider.setItems(result.items, result.base);
+      await vscode.window.withProgress({ location: { viewId: "codeTasks.tree" } }, function waitForDates() { return lookup; });
+    }
     if (source.token.isCancellationRequested) {
       return;
     }
   }
   provider.setItems(result.items, result.base);
+}
+
+// A short wait, so the list doesn't change order twice when only a few files are looked up.
+function isDoneSoon(work: Promise<void>): Promise<boolean> {
+  return new Promise(function start(resolve, reject) {
+    const timer = setTimeout(function onTimeout() { resolve(false); }, LOOKUP_WAIT);
+    work.then(function onDone() {
+      clearTimeout(timer);
+      resolve(true);
+    }, reject);
+  });
 }
 
 async function sortBy(value: SortBy): Promise<void> {
