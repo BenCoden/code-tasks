@@ -7,13 +7,28 @@ import { TaskItem } from "./model";
 // How many files are looked up at the same time.
 const READERS = 8;
 
+interface Known {
+  key: string;  // "" when it has to be looked up again
+  lines: Map<number, Authorship>;
+  texts: Map<string, Authorship>;
+}
+
 // Looks up who wrote tasks, and remembers it until a task moves or changes or something is committed.
 export class Authors {
-  private readonly known = new Map<string, { key: string; lines: Map<number, Authorship> }>();
+  private readonly known = new Map<string, Known>();
 
   // Call after a commit or branch switch.
   clear(): void {
-    this.known.clear();
+    for (const known of this.known.values()) {
+      known.key = "";
+    }
+  }
+
+  // Fills in what was found earlier, without git. It can be out of date, so call addTo afterwards.
+  addKnown(items: TaskItem[]): void {
+    for (const item of items) {
+      item.written = this.known.get(item.uri.toString())?.texts.get(item.lineText);
+    }
   }
 
   async addTo(items: TaskItem[], token?: vscode.CancellationToken): Promise<void> {
@@ -49,10 +64,16 @@ export class Authors {
       return known.lines;
     }
     const found = await blameLines(config.gitPath(), dirname(uri.fsPath), basename(uri.fsPath), lines, unsavedText(uri));
-    // A commit in a repository above the workspace isn't noticed, so uncommitted lines are looked up each time.
-    if (Array.from(found.values()).every(isCommitted)) {
-      this.known.set(uri.toString(), { key: key, lines: found });
+    const texts = new Map<string, Authorship>();
+    for (const { line, text } of lines) {
+      const written = found.get(line);
+      if (written) {
+        texts.set(text, written);
+      }
     }
+    // A commit in a repository above the workspace isn't noticed, so uncommitted lines are looked up each time.
+    const done = Array.from(found.values()).every(isCommitted);
+    this.known.set(uri.toString(), { key: done ? key : "", lines: found, texts: texts });
     return found;
   }
 }

@@ -15,6 +15,7 @@ Each version below has a [GitHub milestone](https://github.com/BenCoden/code-tas
 - **0.5:** show only the tasks of a solution ([#3](https://github.com/BenCoden/code-tasks/issues/3)), with new-style and older projects ([#4](https://github.com/BenCoden/code-tasks/issues/4)). Filter ([#5](https://github.com/BenCoden/code-tasks/issues/5)) and view ([#6](https://github.com/BenCoden/code-tasks/issues/6)) by project.
 - **0.5.1:** fast scans on large codebases ([#15](https://github.com/BenCoden/code-tasks/issues/15)).
 - **0.6:** who wrote a task and when, and sorting by oldest ([#11](https://github.com/BenCoden/code-tasks/issues/11)).
+- **0.6.1:** tasks show right away while their dates are looked up ([#39](https://github.com/BenCoden/code-tasks/issues/39)).
 
 ## Next
 

@@ -264,6 +264,25 @@ describe("extension", function () {
     assert.deepStrictEqual(await exportJson(), before);
   });
 
+  it("keeps the task selected when the order changes", async function () {
+    const file = path.join(vscode.workspace.workspaceFolders[0].uri.fsPath, "zz-keep.js");
+    fs.writeFileSync(file, "// TODO: keep me selected\n");
+    try {
+      await vscode.window.showTextDocument(vscode.Uri.file(file));
+      await vscode.commands.executeCommand("codeTasks.tree.focus");
+      const api = vscode.extensions.getExtension("bencoden.code-tasks").exports;
+      assert.ok(await waitForSelection(api, "zz-keep.js"));
+      await vscode.commands.executeCommand("codeTasks.sortByOldest");
+      assert.ok(await waitForSelection(api, "zz-keep.js"));
+      await vscode.commands.executeCommand("codeTasks.sortByPriority");
+      assert.ok(await waitForSelection(api, "zz-keep.js"));
+    } finally {
+      fs.rmSync(file);
+      await vscode.commands.executeCommand("workbench.action.closeActiveEditor");
+      await vscode.commands.executeCommand("codeTasks.refresh");
+    }
+  });
+
   describe("with a solution", function () {
     const folder = function () { return path.join(vscode.workspace.workspaceFolders[0].uri.fsPath, "shop"); };
 
