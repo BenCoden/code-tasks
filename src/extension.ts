@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import * as config from "./config";
-import { relativePathOf, scan } from "./scanner";
+import { relativePathOf, Scanner } from "./scanner";
 import { isProjectFile, ProjectLoader } from "./projectLoader";
 import { HiddenEntry } from "./hidden";
 import { TaskNode, TaskTreeProvider } from "./tree";
@@ -25,6 +25,7 @@ import { replaceTaskTag } from "./taskTag";
 let provider: TaskTreeProvider;
 let state: WorkspaceState;
 const projects = new ProjectLoader();
+const scanner = new Scanner();
 let view: vscode.TreeView<TaskNode>;
 let highlighter: Highlighter;
 let statusBar: vscode.StatusBarItem;
@@ -71,13 +72,13 @@ export function activate(context: vscode.ExtensionContext): { selectedTaskIds: (
   );
 
   const watcher = vscode.workspace.createFileSystemWatcher("**/*");
-  watcher.onDidCreate(onFileEvent);
-  watcher.onDidDelete(onFileEvent);
-  watcher.onDidChange(onFileEvent);
+  watcher.onDidCreate(onFileListed);
+  watcher.onDidDelete(onFileListed);
+  watcher.onDidChange(onFileChanged);
   context.subscriptions.push(
     watcher,
     vscode.workspace.onDidChangeWorkspaceFolders(onFoldersChanged),
-    vscode.workspace.onDidSaveTextDocument(scheduleRefresh),
+    vscode.workspace.onDidSaveTextDocument(onDocumentSaved),
     vscode.workspace.onDidChangeTextDocument(onDocumentChanged),
     vscode.window.onDidChangeActiveTextEditor(onActiveEditorChanged),
     vscode.window.onDidChangeTextEditorSelection(onEditorSelectionChanged),
@@ -112,7 +113,7 @@ async function refreshNow(): Promise<void> {
   scanSource = source;
   const solution = state.solution();
   const loaded = await projects.load(solution);
-  const result = await markNewTasks(scan(loaded.index, source.token));
+  const result = await markNewTasks(scanner.scan(loaded.index, source.token));
   if (source.token.isCancellationRequested) {
     return;
   }
@@ -125,23 +126,53 @@ async function refreshNow(): Promise<void> {
 
 function refreshAll(): Promise<void> {
   projects.clear();
+  scanner.clear();
   return refreshNow();
 }
 
 function onFoldersChanged(): void {
   projects.clear();
+  scanner.listAgain();
   scheduleRefresh();
 }
 
 // Inside .git, only a commit, fetch, or branch switch can change which tasks are new.
-function onFileEvent(uri: vscode.Uri): void {
-  if (isProjectFile(uri.path)) {
-    projects.clear();
-  }
+// Returns true when the file is inside .git.
+function onGitEvent(uri: vscode.Uri): boolean {
   const inside = /[\\/]\.git[\\/](.*)$/.exec(uri.fsPath);
-  if (inside === null || /^(HEAD|packed-refs|refs[\\/].*)$/.test(inside[1])) {
+  if (inside !== null && /^(HEAD|packed-refs|refs[\\/].*)$/.test(inside[1])) {
     scheduleRefresh();
   }
+  return inside !== null;
+}
+
+function onFileListed(uri: vscode.Uri): void {
+  if (onGitEvent(uri)) {
+    return;
+  }
+  // It can be a folder with projects in it.
+  projects.clear();
+  scanner.listAgain(uri);
+  scheduleRefresh();
+}
+
+// Files that aren't scanned, such as build output, don't cause a refresh.
+function onFileChanged(uri: vscode.Uri): void {
+  if (onGitEvent(uri)) {
+    return;
+  }
+  const isProject = isProjectFile(uri.path);
+  if (isProject) {
+    projects.clear();
+  }
+  if (scanner.forget(uri) || isProject) {
+    scheduleRefresh();
+  }
+}
+
+function onDocumentSaved(document: vscode.TextDocument): void {
+  scanner.forget(document.uri);
+  scheduleRefresh();
 }
 
 function scheduleRefresh(): void {
@@ -183,8 +214,9 @@ function onViewVisibilityChanged(event: vscode.TreeViewVisibilityChangeEvent): v
   }
 }
 
-function ignoreRevealError(): void {
-  // Tree items can be hidden or filtered out before reveal settles.
+// The tree can change before the row is shown. Then the next cursor move or refresh tries again.
+function onRevealError(): void {
+  lastRevealedId = undefined;
 }
 
 function revealActiveTask(): void {
@@ -207,7 +239,7 @@ function revealActiveTask(): void {
     return;
   }
   lastRevealedId = node.id;
-  void view.reveal(node, { select: true, focus: false }).then(undefined, ignoreRevealError);
+  void view.reveal(node, { select: true, focus: false }).then(undefined, onRevealError);
 }
 
 function onVisibleEditorsChanged(): void {

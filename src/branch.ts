@@ -85,7 +85,7 @@ export function isAdded(changes: BranchChanges, path: string, line: number, line
 export async function readBranchChanges(folder: string, baseBranch: string, gitPath: string): Promise<BranchChanges | undefined> {
   const git = function run(args: string[]): Promise<string> { return runGit(gitPath, folder, args); };
   try {
-    const base = await findBase(git, baseBranch);
+    const base = await knownBase(git, folder, baseBranch);
     if (!base) {
       return undefined;
     }
@@ -101,6 +101,24 @@ export async function readBranchChanges(folder: string, baseBranch: string, gitP
   } catch {
     return undefined;
   }
+}
+
+const bases = new Map<string, { refs: string; base: Base | undefined }>();
+
+// Finding the base takes many git commands, so it is only done again after a branch moved.
+async function knownBase(git: Git, folder: string, configured: string): Promise<Base | undefined> {
+  const [head, all] = await Promise.all([
+    git(["rev-parse", "HEAD", "--symbolic-full-name", "HEAD"]),
+    git(["for-each-ref", "--format=%(refname) %(objectname)", "refs/heads", "refs/remotes/origin"])
+  ]);
+  const refs = [configured, head, all].join("\n");
+  const known = bases.get(folder);
+  if (known && known.refs === refs) {
+    return known.base;
+  }
+  const base = await findBase(git, configured);
+  bases.set(folder, { refs: refs, base: base });
+  return base;
 }
 
 type Git = (args: string[]) => Promise<string>;

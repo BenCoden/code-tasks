@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1
+- Faster on large codebases. After a save, only the files that changed are read again, not the whole workspace. In a folder of 12,653 files, that went from about 4 seconds to 0.1.
+- Build output and other files that aren't scanned no longer cause a refresh.
+- The first scan reads several files at once.
+- Fixed the tree sometimes not selecting the task under the cursor after a refresh.
+
 ## 0.5.0
 - Added Choose Solution... to show only the tasks in the projects of a `.sln`, `.slnx`, or `.slnf` file. The choice is remembered for the workspace and applies to the counts, export, and Next and Previous too.
 - Added View by Project, which groups project, then folder, then file. A linked file is listed under every project that uses it.

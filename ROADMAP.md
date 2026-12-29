@@ -13,6 +13,7 @@ Each version below has a [GitHub milestone](https://github.com/BenCoden/code-tas
 - **0.4.3:** work item and issue numbers in tasks are clickable ([#13](https://github.com/BenCoden/code-tasks/issues/13)).
 - **0.4.4:** priority markers sort tasks to the top ([#12](https://github.com/BenCoden/code-tasks/issues/12)), and unhide a single folder or file ([#7](https://github.com/BenCoden/code-tasks/issues/7)).
 - **0.5:** show only the tasks of a solution ([#3](https://github.com/BenCoden/code-tasks/issues/3)), with new-style and older projects ([#4](https://github.com/BenCoden/code-tasks/issues/4)). Filter ([#5](https://github.com/BenCoden/code-tasks/issues/5)) and view ([#6](https://github.com/BenCoden/code-tasks/issues/6)) by project.
+- **0.5.1:** fast scans on large codebases ([#15](https://github.com/BenCoden/code-tasks/issues/15)).
 
 ## Next
 
@@ -32,7 +33,6 @@ Show which tasks matter most and what they relate to.
 
 Move from pre-release to a full release.
 
-- Keep scans fast on large codebases ([#15](https://github.com/BenCoden/code-tasks/issues/15))
 - Add screenshots to the README ([#16](https://github.com/BenCoden/code-tasks/issues/16))
 
 ### Later
