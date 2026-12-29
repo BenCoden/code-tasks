@@ -2,7 +2,7 @@
   "name": "code-tasks",
   "displayName": "Code Tasks",
   "description": "Find TODO, FIXME, and BUG comments across your workspace, browse them in a tree, and highlight them in the editor.",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "publisher": "bencoden",
   "license": "MIT",
   "repository": {
@@ -434,6 +434,16 @@
           "type": "boolean",
           "default": true,
           "description": "Show the number of tasks added on the current branch in the status bar."
+        },
+        "codeTasks.azureDevOpsUrl": {
+          "type": "string",
+          "default": "",
+          "description": "Base Azure DevOps project URL for clickable AB#1234 work item links (e.g. https://dev.azure.com/org/project)."
+        },
+        "codeTasks.issueUrl": {
+          "type": "string",
+          "default": "",
+          "description": "Base GitHub repository or Azure DevOps URL for clickable #1234 issue links (e.g. https://github.com/owner/repo)."
         },
         "codeTasks.ownerFormats": {
           "type": "array",

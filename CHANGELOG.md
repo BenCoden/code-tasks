@@ -3,6 +3,10 @@
 ## Unreleased
 - Added Unhide... to pick specific hidden folders and files to show again, while keeping Unhide All.
 
+## 0.4.3
+Thanks to @elmehdibajji45-lang for this feature.
+- Added clickable `AB#1234` and `#1234` work item / issue links in task comments via `codeTasks.azureDevOpsUrl` and `codeTasks.issueUrl`.
+
 ## 0.4.2
 Thanks to @elmehdibajji45-lang for both features.
 - Added `codeTasks.followCursor` to highlight the matching task in the tree as the editor cursor moves.
