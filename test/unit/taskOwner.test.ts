@@ -116,4 +116,25 @@ describe("task owner assignment", () => {
       "// TODO!: fix"
     );
   });
+
+  it("replaces, clears, and detects an owner that follows a priority", () => {
+    const cases = [
+      ["// TODO P1 {OwnerA}: fix", "// TODO P1 {OwnerB}: fix", "// TODO P1: fix"],
+      ["// TODO [P2] {OwnerA} fix", "// TODO [P2] {OwnerB} fix", "// TODO [P2] fix"],
+      ["// TODO: P1 {OwnerA}", "// TODO: P1 {OwnerB}", "// TODO: P1"],
+      ["// TODO: P1: @OwnerA fix", "// TODO: P1: @OwnerB fix", "// TODO: P1: fix"],
+      ["// TODO! P3 (OwnerA): fix", "// TODO! P3 (OwnerB): fix", "// TODO! P3: fix"],
+    ];
+    for (const [line, replaced, cleared] of cases) {
+      assert.equal(replaceTaskOwner(line, 3, "TODO", "OwnerB", allFormats), replaced);
+      assert.equal(replaceTaskOwner(line, 3, "TODO", "", allFormats), cleared);
+    }
+    assert.equal(detectOwnerFormat("P1 (OwnerA): fix", allFormats), "parentheses");
+    assert.equal(detectOwnerFormat("[P2] @OwnerA fix", allFormats), "at");
+  });
+
+  it("adds an owner in front of a priority when there is none", () => {
+    assert.equal(replaceTaskOwner("// TODO P1 fix", 3, "TODO", "OwnerB", allFormats, "braces"), "// TODO {OwnerB} P1 fix");
+    assert.equal(replaceTaskOwner("// TODO P1 fix", 3, "TODO", "", allFormats), "// TODO P1 fix");
+  });
 });

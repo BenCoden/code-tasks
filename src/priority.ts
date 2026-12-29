@@ -34,6 +34,16 @@ export function parsePriorityMarker(message: string): PriorityResult {
   };
 }
 
+/** Length of a priority in front of the text, such as "P1 " or "[P2]: ". 0 when there is none. */
+export function leadingPriorityLength(text: string): number {
+  const match = LEADING_P_MARKER.exec(text);
+  if (match === null) {
+    return 0;
+  }
+  const rest = text.slice(match[0].length);
+  return text.length - rest.replace(/^[\s:\-–—.,]+/, "").length;
+}
+
 export function priorityRank(priority?: TaskPriority): number {
   return priority && priority > 0 ? priority : 99;
 }
