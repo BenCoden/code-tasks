@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import * as config from "./config";
 import { relativePathOf, Scanner } from "./scanner";
+import { Authors } from "./authors";
 import { isProjectFile, ProjectLoader } from "./projectLoader";
 import { HiddenEntry } from "./hidden";
 import { TaskNode, TaskTreeProvider } from "./tree";
@@ -9,7 +10,7 @@ import { emptyFilter, isFiltered } from "./filter";
 import { markNewTasks } from "./branchMarker";
 import { chooseMyNames, showFilterMenu, toggleBranchOnly, toggleMyTasks } from "./filterMenu";
 import { Highlighter } from "./highlighter";
-import { TaskItem } from "./model";
+import { SortBy, TaskItem } from "./model";
 import { findIssueLinks } from "./links";
 import {
   collectOwnerNames,
@@ -26,6 +27,7 @@ let provider: TaskTreeProvider;
 let state: WorkspaceState;
 const projects = new ProjectLoader();
 const scanner = new Scanner();
+const authors = new Authors();
 let view: vscode.TreeView<TaskNode>;
 let highlighter: Highlighter;
 let statusBar: vscode.StatusBarItem;
@@ -35,7 +37,7 @@ let lastRevealedId: string | undefined;
 
 export function activate(context: vscode.ExtensionContext): { selectedTaskIds: () => string[] } {
   state = new WorkspaceState(context.workspaceState);
-  provider = new TaskTreeProvider(state);
+  provider = new TaskTreeProvider(state, authors);
   view = vscode.window.createTreeView("codeTasks.tree", { treeDataProvider: provider, showCollapseAll: true, canSelectMany: true });
   context.subscriptions.push(provider.onDidChangeTreeData(onTreeChanged));
   highlighter = new Highlighter();
@@ -48,6 +50,8 @@ export function activate(context: vscode.ExtensionContext): { selectedTaskIds: (
     vscode.commands.registerCommand("codeTasks.refresh", refreshAll),
     vscode.commands.registerCommand("codeTasks.groupByFolder", groupByFolder),
     vscode.commands.registerCommand("codeTasks.groupByProject", groupByProject),
+    vscode.commands.registerCommand("codeTasks.sortByOldest", sortByOldest),
+    vscode.commands.registerCommand("codeTasks.sortByPriority", sortByPriority),
     vscode.commands.registerCommand("codeTasks.chooseSolution", chooseSolution),
     vscode.commands.registerCommand("codeTasks.groupByOwner", groupByOwner),
     vscode.commands.registerCommand("codeTasks.myTasks", toggleMine),
@@ -121,12 +125,27 @@ async function refreshNow(): Promise<void> {
   provider.setProjects(loaded.index.projects.length > 0, name && loaded.missingSolution ? name + " not found, showing all files" : name);
   void vscode.commands.executeCommand("setContext", "codeTasks.hasProjects", loaded.index.projects.length > 0);
   void vscode.commands.executeCommand("setContext", "codeTasks.hasSolutions", loaded.solutions.length > 0 || solution !== undefined);
+  if (state.sortBy() === "oldest") {
+    await authors.addTo(result.items, source.token);
+    if (source.token.isCancellationRequested) {
+      return;
+    }
+  }
   provider.setItems(result.items, result.base);
 }
+
+async function sortBy(value: SortBy): Promise<void> {
+  await state.setSortBy(value);
+  await vscode.window.withProgress({ location: { viewId: "codeTasks.tree" } }, refreshNow);
+}
+
+function sortByOldest(): Promise<void> { return sortBy("oldest"); }
+function sortByPriority(): Promise<void> { return sortBy("priority"); }
 
 function refreshAll(): Promise<void> {
   projects.clear();
   scanner.clear();
+  authors.clear();
   return refreshNow();
 }
 
@@ -141,6 +160,7 @@ function onFoldersChanged(): void {
 function onGitEvent(uri: vscode.Uri): boolean {
   const inside = /[\\/]\.git[\\/](.*)$/.exec(uri.fsPath);
   if (inside !== null && /^(HEAD|packed-refs|refs[\\/].*)$/.test(inside[1])) {
+    authors.clear();
     scheduleRefresh();
   }
   return inside !== null;
@@ -287,6 +307,7 @@ function onTreeChanged(): void {
   view.message = provider.statusMessage();
   void vscode.commands.executeCommand("setContext", "codeTasks.hasHidden", provider.hiddenCount() > 0);
   void vscode.commands.executeCommand("setContext", "codeTasks.filtered", isFiltered(provider.filter()));
+  void vscode.commands.executeCommand("setContext", "codeTasks.sortBy", provider.sortBy());
   revealActiveTask();
 }
 

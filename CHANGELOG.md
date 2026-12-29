@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0
+- Hover over a task to see who wrote it, when, and in which commit. The author comes from git blame, so it can differ from the owner of the task.
+- Added Sort by Oldest to the **...** menu. It puts the oldest tasks first and shows the age and author on each row. Sort by Priority switches back.
+
 ## 0.5.1
 - Faster on large codebases. After a save, only the files that changed are read again, not the whole workspace. In a folder of 12,653 files, that went from about 4 seconds to 0.1.
 - Build output and other files that aren't scanned no longer cause a refresh.

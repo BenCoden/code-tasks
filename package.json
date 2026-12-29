@@ -2,7 +2,7 @@
   "name": "code-tasks",
   "displayName": "Code Tasks",
   "description": "Find TODO, FIXME, and BUG comments across your workspace, browse them in a tree, and highlight them in the editor.",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "publisher": "bencoden",
   "license": "MIT",
   "repository": {
@@ -63,6 +63,16 @@
         "title": "View by Project",
         "category": "Code Tasks",
         "icon": "$(project)"
+      },
+      {
+        "command": "codeTasks.sortByOldest",
+        "title": "Sort by Oldest",
+        "category": "Code Tasks"
+      },
+      {
+        "command": "codeTasks.sortByPriority",
+        "title": "Sort by Priority",
+        "category": "Code Tasks"
       },
       {
         "command": "codeTasks.chooseSolution",
@@ -253,6 +263,16 @@
           "command": "codeTasks.flat",
           "when": "view == codeTasks.tree",
           "group": "1_view@6"
+        },
+        {
+          "command": "codeTasks.sortByOldest",
+          "when": "view == codeTasks.tree && codeTasks.sortBy != oldest",
+          "group": "1_view_sort@1"
+        },
+        {
+          "command": "codeTasks.sortByPriority",
+          "when": "view == codeTasks.tree && codeTasks.sortBy == oldest",
+          "group": "1_view_sort@1"
         },
         {
           "command": "codeTasks.setMyNames",

@@ -2,10 +2,11 @@ import * as vscode from "vscode";
 import * as config from "./config";
 import { emptyFilter, TaskFilter } from "./filter";
 import { HiddenEntry } from "./hidden";
-import { GroupBy } from "./model";
+import { GroupBy, SortBy } from "./model";
 
 const FILTER_KEY = "filter";
 const GROUP_KEY = "groupBy";
+const SORT_KEY = "sortBy";
 const HIDDEN_KEY = "hidden";
 const SOLUTION_KEY = "solution";
 
@@ -36,6 +37,14 @@ export class WorkspaceState {
 
   async setSolution(path: string | undefined): Promise<void> {
     await this.memento.update(SOLUTION_KEY, path);
+  }
+
+  sortBy(): SortBy {
+    return this.memento.get<SortBy>(SORT_KEY, "priority");
+  }
+
+  async setSortBy(value: SortBy): Promise<void> {
+    await this.memento.update(SORT_KEY, value);
   }
 
   groupBy(): GroupBy {

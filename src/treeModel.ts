@@ -1,5 +1,5 @@
 // Pure tree building with no VS Code dependency, so it can be unit tested.
-import { GroupBy, ProjectRef, TaskRecord } from "./model";
+import { GroupBy, ProjectRef, SortBy, TaskRecord } from "./model";
 import { ownerKey } from "./owner";
 import { priorityRank } from "./priority";
 
@@ -16,8 +16,8 @@ export interface ModelNode<T extends TaskRecord> {
   task?: T;         // the task, or any task in the file for file nodes
 }
 
-export function buildTree<T extends TaskRecord>(tasks: T[], groupBy: GroupBy, rootName = "Workspace"): ModelNode<T>[] {
-  const sorted = tasks.slice().sort(compareTasks);
+export function buildTree<T extends TaskRecord>(tasks: T[], groupBy: GroupBy, rootName = "Workspace", sortBy: SortBy = "priority"): ModelNode<T>[] {
+  const sorted = tasks.slice().sort(comparerFor(sortBy));
   if (groupBy === "flat") {
     return taskNodes(sorted, "flat");
   }
@@ -39,6 +39,18 @@ export function compareTasksByLocation(a: TaskRecord, b: TaskRecord): number {
 export function compareTasks(a: TaskRecord, b: TaskRecord): number {
   const byPriority = priorityRank(a.priority) - priorityRank(b.priority);
   return byPriority !== 0 ? byPriority : compareTasksByLocation(a, b);
+}
+
+// Tasks without a known date come last, after the ones that aren't committed yet.
+function compareOldest(a: TaskRecord, b: TaskRecord): number {
+  if (!a.written || !b.written) {
+    return a.written ? -1 : b.written ? 1 : compareTasksByLocation(a, b);
+  }
+  return a.written.time === b.written.time ? compareTasksByLocation(a, b) : a.written.time - b.written.time;
+}
+
+export function comparerFor(sortBy: SortBy): (a: TaskRecord, b: TaskRecord) => number {
+  return sortBy === "oldest" ? compareOldest : compareTasks;
 }
 
 function createNode<T extends TaskRecord>(kind: GroupKind, id: string, label: string, path: string): ModelNode<T> {
