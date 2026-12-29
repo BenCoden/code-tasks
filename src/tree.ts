@@ -1,11 +1,13 @@
 import * as vscode from "vscode";
+import { Authors } from "./authors";
+import { describeAuthorship } from "./blame";
 import * as config from "./config";
 import { applyFilter, describeFilter, isFiltered, TaskFilter } from "./filter";
 import { addHidden, HiddenEntry, removeHidden, withoutHidden } from "./hidden";
 import { formatLabel } from "./parser";
-import { GroupBy, TaskItem } from "./model";
+import { GroupBy, SortBy, TaskItem } from "./model";
 import { WorkspaceState } from "./state";
-import { buildParentMap, buildTree, compareTasks, compareTasksByLocation, findTaskNode, isEmptyGroup, ModelNode } from "./treeModel";
+import { buildParentMap, buildTree, comparerFor, compareTasksByLocation, findTaskNode, isEmptyGroup, ModelNode } from "./treeModel";
 
 export type TaskNode = ModelNode<TaskItem>;
 
@@ -19,7 +21,7 @@ export class TaskTreeProvider implements vscode.TreeDataProvider<TaskNode> {
   private rootNodes: TaskNode[] = [];
   private parents: Map<string, TaskNode | undefined> = new Map();
 
-  constructor(private readonly state: WorkspaceState) {}
+  constructor(private readonly state: WorkspaceState, private readonly authors: Authors) {}
 
   private fireChanged(): void {
     this.rootNodes = [];
@@ -91,7 +93,7 @@ export class TaskTreeProvider implements vscode.TreeDataProvider<TaskNode> {
   }
 
   visibleItems(): TaskItem[] {
-    return applyFilter(this.allItems(), this.state.filter(), config.myNames()).sort(compareTasks);
+    return applyFilter(this.allItems(), this.state.filter(), config.myNames()).sort(comparerFor(this.state.sortBy()));
   }
 
   navigationItems(): TaskItem[] {
@@ -129,9 +131,36 @@ export class TaskTreeProvider implements vscode.TreeDataProvider<TaskNode> {
     this.fireChanged();
   }
 
+  sortBy(): SortBy {
+    return this.state.sortBy();
+  }
+
+  // Called when the pointer rests on a task, so its author is only looked up then.
+  async resolveTreeItem(item: vscode.TreeItem, node: TaskNode): Promise<vscode.TreeItem> {
+    const task = node.task;
+    if (node.kind === "task" && task) {
+      if (!task.written) {
+        await this.authors.addTo(this.tasksIn(task));
+      }
+      item.tooltip = tooltipOf(task);
+    }
+    return item;
+  }
+
+  // Looking up all tasks of the file at once keeps them together in memory.
+  private tasksIn(task: TaskItem): TaskItem[] {
+    const result: TaskItem[] = [];
+    for (const item of this.items) {
+      if (item.uri.toString() === task.uri.toString()) {
+        result.push(item);
+      }
+    }
+    return result;
+  }
+
   getTreeItem(node: TaskNode): vscode.TreeItem {
     if (node.kind === "task") {
-      return createTaskItem(node, this.groupBy(), this.filter().branch);
+      return createTaskItem(node, this.groupBy(), this.filter().branch, this.sortBy());
     }
     return createGroupItem(node, this.groupBy(), this.filter().branch);
   }
@@ -140,7 +169,7 @@ export class TaskTreeProvider implements vscode.TreeDataProvider<TaskNode> {
     if (node) {
       return node.children;
     }
-    this.rootNodes = buildTree(this.visibleItems(), this.groupBy(), rootName());
+    this.rootNodes = buildTree(this.visibleItems(), this.groupBy(), rootName(), this.sortBy());
     this.parents = buildParentMap(this.rootNodes);
     return this.rootNodes;
   }
@@ -191,7 +220,21 @@ function createGroupItem(node: TaskNode, groupBy: GroupBy, branchOnly: boolean):
   return item;
 }
 
-function createTaskItem(node: TaskNode, groupBy: GroupBy, branchOnly: boolean): vscode.TreeItem {
+function tooltipOf(task: TaskItem): string {
+  const place = task.relativePath + ":" + (task.line + 1) + "\n" + task.lineText.trim();
+  const written = task.written;
+  if (!written) {
+    return place;
+  }
+  const text = describeAuthorship(written, Date.now());
+  if (written.time === Infinity) {
+    return place + "\n\nThis line is " + text;
+  }
+  const date = new Date(written.time).toLocaleDateString(undefined, { dateStyle: "medium" });
+  return place + "\n\nWritten " + text + " (" + date + ")\n" + written.summary;
+}
+
+function createTaskItem(node: TaskNode, groupBy: GroupBy, branchOnly: boolean, sortBy: SortBy): vscode.TreeItem {
   const task = node.task as TaskItem;
   const filename = task.relativePath.replace(/^.*[\\/]/, "");
   const label = formatLabel(config.labelFormat(), {
@@ -208,7 +251,9 @@ function createTaskItem(node: TaskNode, groupBy: GroupBy, branchOnly: boolean): 
   item.id = node.id;
   item.iconPath = iconFor(task.tag, task.isNew);
   item.description = describeTask(task, groupBy, filename, branchOnly);
-  item.tooltip = task.relativePath + ":" + (task.line + 1) + "\n" + task.lineText.trim();
+  if (sortBy === "oldest" && task.written) {
+    item.description += " \u00B7 " + describeAuthorship(task.written, Date.now());
+  }
   item.accessibilityInformation = { label: task.tag + " " + label + ", " + item.description };
   item.contextValue = "task";
   const position = new vscode.Position(task.line, task.column);

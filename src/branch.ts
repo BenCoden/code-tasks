@@ -189,7 +189,7 @@ async function tryGit(git: Git, args: string[]): Promise<string | undefined> {
   }
 }
 
-function runGit(gitPath: string, folder: string, args: string[]): Promise<string> {
+export function runGit(gitPath: string, folder: string, args: string[], input?: string): Promise<string> {
   return new Promise(function start(resolve, reject) {
     const options = {
       cwd: folder,
@@ -199,12 +199,17 @@ function runGit(gitPath: string, folder: string, args: string[]): Promise<string
       // Stops git from rewriting its index, which would trigger another refresh.
       env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" }
     };
-    execFile(gitPath, args, options, function done(error, stdout) {
+    const child = execFile(gitPath, args, options, function done(error, stdout) {
       if (error) {
         reject(error);
       } else {
         resolve(stdout);
       }
     });
+    if (input !== undefined && child.stdin) {
+      // Git closes its input early when it can't use the file. The error above tells why.
+      child.stdin.on("error", function ignore() {});
+      child.stdin.end(input);
+    }
   });
 }

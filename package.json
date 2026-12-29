@@ -65,6 +65,16 @@
         "icon": "$(project)"
       },
       {
+        "command": "codeTasks.sortByOldest",
+        "title": "Sort by Oldest",
+        "category": "Code Tasks"
+      },
+      {
+        "command": "codeTasks.sortByPriority",
+        "title": "Sort by Priority",
+        "category": "Code Tasks"
+      },
+      {
         "command": "codeTasks.chooseSolution",
         "title": "Choose Solution...",
         "category": "Code Tasks",
@@ -253,6 +263,16 @@
           "command": "codeTasks.flat",
           "when": "view == codeTasks.tree",
           "group": "1_view@6"
+        },
+        {
+          "command": "codeTasks.sortByOldest",
+          "when": "view == codeTasks.tree && codeTasks.sortBy != oldest",
+          "group": "1_view_sort@1"
+        },
+        {
+          "command": "codeTasks.sortByPriority",
+          "when": "view == codeTasks.tree && codeTasks.sortBy == oldest",
+          "group": "1_view_sort@1"
         },
         {
           "command": "codeTasks.setMyNames",
