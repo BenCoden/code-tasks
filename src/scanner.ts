@@ -133,6 +133,16 @@ function scanDocument(document: vscode.TextDocument, projects: ProjectIndex): Ta
   return attachUri(parseText(document.getText(), config.parserOptions()), document.uri, found);
 }
 
+// The text of a file, with edits that aren't saved. Undefined when it can't be read.
+export async function readCurrentText(uri: vscode.Uri): Promise<string | undefined> {
+  for (const document of vscode.workspace.textDocuments) {
+    if (document.uri.toString() === uri.toString()) {
+      return document.getText();
+    }
+  }
+  return readText(uri, config.maxFileSizeKb() * 1024);
+}
+
 async function readText(uri: vscode.Uri, maxBytes: number): Promise<string | undefined> {
   try {
     const stat = await vscode.workspace.fs.stat(uri);

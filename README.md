@@ -14,7 +14,8 @@ Find `TODO`, `FIXME`, `BUG`, `HACK`, `NOTE`, and Markdown checkbox comments acro
 - **Hide** a folder or file by hovering over it or right-clicking. Hidden items stay hidden in every view, the counts, and exports until you unhide them. Click **Unhide...** to choose which ones to show again, or **Unhide All** for everything.
 - **Right-click a task** to copy its path and line, copy it as Markdown, change its tag, or assign an owner. Changing a tag or owner edits the comment in your file.
 - **Follow the cursor**: the tree selects the task on the current line as you move in the editor.
-- **Age and author**: hover over a task to see who wrote it and when. **Sort by Oldest** in the **...** menu puts the oldest tasks first and shows this on every row. It uses git blame, and a line that was only indented keeps its age.
+- **Whole comment**: hover over a task to read the comment from the tag to its end, also when it goes on for more lines. It stops at code, at a blank line, and at the next task.
+- **Age and author**: hovering also shows who wrote the task and when. **Sort by Oldest** in the **...** menu puts the oldest tasks first and shows this on every row. It uses git blame, and a line that was only indented keeps its age.
 - **My Tasks**: one click shows only the tasks assigned to you.
 - **Highlights** for each tag in open editors, with overview-ruler marks.
 - **Go to Next/Previous Task** and **Export** to Markdown or JSON. Both follow the active filter.

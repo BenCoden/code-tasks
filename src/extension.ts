@@ -38,7 +38,12 @@ let refreshTimer: ReturnType<typeof setTimeout> | undefined;
 let scanSource: vscode.CancellationTokenSource | undefined;
 let lastRevealedId: string | undefined;
 
-export function activate(context: vscode.ExtensionContext): { selectedTaskIds: () => string[] } {
+interface TestApi {
+  selectedTaskIds: () => string[];
+  popupText: (relativePath: string, line: number) => Promise<unknown>;
+}
+
+export function activate(context: vscode.ExtensionContext): TestApi {
   state = new WorkspaceState(context.workspaceState);
   provider = new TaskTreeProvider(state, authors);
   view = vscode.window.createTreeView("codeTasks.tree", { treeDataProvider: provider, showCollapseAll: true, canSelectMany: true });
@@ -103,6 +108,11 @@ export function activate(context: vscode.ExtensionContext): { selectedTaskIds: (
         return node.id;
       });
     },
+    // What the pop-up of a task shows. For tests, which can't hover.
+    popupText: async function popupText(relativePath: string, line: number): Promise<unknown> {
+      const node = provider.findTaskNodeAt(relativePath, line);
+      return node && (await provider.resolveTreeItem(provider.getTreeItem(node), node)).tooltip;
+    }
   };
 }
 

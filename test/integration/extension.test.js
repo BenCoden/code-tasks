@@ -256,6 +256,23 @@ describe("extension", function () {
     await waitForText([]);
   });
 
+  it("shows the whole comment in the pop-up, with unsaved edits", async function () {
+    const api = vscode.extensions.getExtension("bencoden.code-tasks").exports;
+    const file = path.join(vscode.workspace.workspaceFolders[0].uri.fsPath, "comment.cs");
+    fs.writeFileSync(file, "int x;\r\n// TODO(OwnerA): one\r\n// two\r\nint y;\r\n");
+    try {
+      await vscode.commands.executeCommand("codeTasks.refresh");
+      assert.strictEqual(await api.popupText("comment.cs", 1), "comment.cs:2\nTODO(OwnerA): one\ntwo");
+      const editor = await vscode.window.showTextDocument(vscode.Uri.file(file));
+      await editor.edit(function insert(edit) { edit.insert(new vscode.Position(2, 6), "\n// three"); });
+      assert.strictEqual(await api.popupText("comment.cs", 1), "comment.cs:2\nTODO(OwnerA): one\ntwo\nthree");
+      await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
+    } finally {
+      fs.rmSync(file);
+      await vscode.commands.executeCommand("codeTasks.refresh");
+    }
+  });
+
   it("sorts by oldest and back", async function () {
     const before = await exportJson();
     await vscode.commands.executeCommand("codeTasks.sortByOldest");
