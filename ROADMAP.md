@@ -16,6 +16,8 @@ Each version below has a [GitHub milestone](https://github.com/BenCoden/code-tas
 - **0.5.1:** fast scans on large codebases ([#15](https://github.com/BenCoden/code-tasks/issues/15)).
 - **0.6:** who wrote a task and when, and sorting by oldest ([#11](https://github.com/BenCoden/code-tasks/issues/11)).
 - **0.6.1:** tasks show right away while their dates are looked up ([#39](https://github.com/BenCoden/code-tasks/issues/39)).
+- **0.6.2:** hover over a task to read the whole comment ([#41](https://github.com/BenCoden/code-tasks/issues/41)).
+- **0.6.3:** pictures in the README ([#16](https://github.com/BenCoden/code-tasks/issues/16)).
 
 ## Next
 
@@ -23,14 +25,11 @@ Each version below has a [GitHub milestone](https://github.com/BenCoden/code-tas
 
 Act on a task without leaving the panel.
 
-- Show the whole comment when hovering over a task ([#41](https://github.com/BenCoden/code-tasks/issues/41))
 - Show the task pop-up while moving with the keyboard ([#26](https://github.com/BenCoden/code-tasks/issues/26))
 
 ### 1.0: Full release
 
 Move from pre-release to a full release.
-
-- Add screenshots to the README ([#16](https://github.com/BenCoden/code-tasks/issues/16))
 
 ### Later
 
