@@ -1,11 +1,13 @@
 import * as vscode from "vscode";
 import { Authors } from "./authors";
 import { describeAuthorship } from "./blame";
+import { closed, commentFrom } from "./commentText";
 import * as config from "./config";
 import { applyFilter, describeFilter, isFiltered, TaskFilter } from "./filter";
 import { addHidden, HiddenEntry, removeHidden, withoutHidden } from "./hidden";
-import { formatLabel } from "./parser";
+import { formatLabel, parseText } from "./parser";
 import { GroupBy, SortBy, TaskItem } from "./model";
+import { readCurrentText } from "./scanner";
 import { WorkspaceState } from "./state";
 import { buildParentMap, buildTree, comparerFor, compareTasksByLocation, findTaskNode, isEmptyGroup, ModelNode } from "./treeModel";
 
@@ -135,14 +137,14 @@ export class TaskTreeProvider implements vscode.TreeDataProvider<TaskNode> {
     return this.state.sortBy();
   }
 
-  // Called when the pointer rests on a task, so its author is only looked up then.
+  // Called when the pointer rests on a task, so its author and the rest of its comment are only looked up then.
   async resolveTreeItem(item: vscode.TreeItem, node: TaskNode): Promise<vscode.TreeItem> {
     const task = node.task;
     if (node.kind === "task" && task) {
       if (!task.written) {
         await this.authors.addTo(this.tasksIn(task));
       }
-      item.tooltip = tooltipOf(task);
+      item.tooltip = tooltipOf(task, await commentOf(task));
     }
     return item;
   }
@@ -220,8 +222,19 @@ function createGroupItem(node: TaskNode, groupBy: GroupBy, branchOnly: boolean):
   return item;
 }
 
-function tooltipOf(task: TaskItem): string {
-  const place = task.relativePath + ":" + (task.line + 1) + "\n" + task.lineText.trim();
+// Reads the file again, because a scan only keeps the line with the tag.
+async function commentOf(task: TaskItem): Promise<string> {
+  const lines = (await readCurrentText(task.uri))?.split(/\r?\n/);
+  // The task can have moved since the scan.
+  if (lines?.[task.line] !== task.lineText) {
+    return closed(task.lineText.substring(task.column));
+  }
+  const options = config.parserOptions();
+  return commentFrom(lines, task.line, task.column, function isTask(line) { return parseText(line, options).length > 0; });
+}
+
+function tooltipOf(task: TaskItem, comment: string): string {
+  const place = task.relativePath + ":" + (task.line + 1) + "\n" + comment;
   const written = task.written;
   if (!written) {
     return place;

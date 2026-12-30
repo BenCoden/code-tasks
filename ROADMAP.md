@@ -23,6 +23,7 @@ Each version below has a [GitHub milestone](https://github.com/BenCoden/code-tas
 
 Act on a task without leaving the panel.
 
+- Show the whole comment when hovering over a task ([#41](https://github.com/BenCoden/code-tasks/issues/41))
 - Show the task pop-up while moving with the keyboard ([#26](https://github.com/BenCoden/code-tasks/issues/26))
 
 ### 1.0: Full release

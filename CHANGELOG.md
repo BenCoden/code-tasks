@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.6.2
+- Hover over a task to see its whole comment, not only the line with the tag. It works for `//`, `///`, and `/* */` comments in C#, `<!-- -->` in XML, and comments with the same signs in other languages. After 20 lines it is cut off.
+
 ## 0.6.1
 - With Sort by Oldest on, tasks now show right away and are sorted once their dates are in. The list used to stay empty until every date was found, also each time VS Code opened. A progress bar shows meanwhile.
 
