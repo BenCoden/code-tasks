@@ -17,7 +17,7 @@ The same in a light theme:
 - **Priority markers**: `TODO!`, `P1`/`P2`/`P3`, or `[P1]`–`[P3]` mark high-priority tasks and sort them to the top of the tree while Next/Previous navigation still follows file and line order.
 - **Solution**: click **Choose Solution...** in the **...** menu to show only the tasks in the projects of a `.sln`, `.slnx`, or `.slnf` file. Works with new-style projects and older ones that list their files.
 - **Filter menu**: combine tag, owner, project, file extension, and text. The active filter shows above the tree, and each workspace remembers its filter and view.
-- **Hide** a folder or file by hovering over it or right-clicking. Hidden items stay hidden in every view, the counts, and exports until you unhide them. Click **Unhide...** to choose which ones to show again, or **Unhide All** for everything.
+- **Hide** a folder or file by hovering over it or right-clicking. On a task, **Hide File** hides its whole file, in every view and for several selected tasks at once. Hidden items stay hidden in every view, the counts, and exports until you unhide them. Click **Unhide...** to choose which ones to show again, or **Unhide All** for everything.
 - **Right-click a task** to copy its path and line, copy it as Markdown, change its tag, or assign an owner. Changing a tag or owner edits the comment in your file.
 - **Follow the cursor**: the tree selects the task on the current line as you move in the editor.
 - **Whole comment**: hover over a task to read the comment from the tag to its end, also when it goes on for more lines. It stops at code, at a blank line, and at the next task.

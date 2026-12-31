@@ -2,7 +2,7 @@
   "name": "code-tasks",
   "displayName": "Code Tasks",
   "description": "TODO list for your code: find TODO, FIXME, BUG and HACK comments in a tree, highlight them, and see their owner, priority, age and author.",
-  "version": "0.6.4",
+  "version": "0.6.5",
   "publisher": "bencoden",
   "license": "MIT",
   "repository": {
@@ -194,6 +194,12 @@
         "icon": "$(eye-closed)"
       },
       {
+        "command": "codeTasks.hideFile",
+        "title": "Hide File",
+        "category": "Code Tasks",
+        "icon": "$(eye-closed)"
+      },
+      {
         "command": "codeTasks.unhide",
         "title": "Unhide...",
         "category": "Code Tasks",
@@ -317,6 +323,16 @@
           "group": "1_hide@1"
         },
         {
+          "command": "codeTasks.hideFile",
+          "when": "view == codeTasks.tree && viewItem == task",
+          "group": "inline"
+        },
+        {
+          "command": "codeTasks.hideFile",
+          "when": "view == codeTasks.tree && viewItem == task",
+          "group": "1_hide@1"
+        },
+        {
           "command": "codeTasks.copyLink",
           "when": "view == codeTasks.tree && viewItem == task",
           "group": "2_copy@1"
@@ -338,6 +354,10 @@
         }
       ],
       "commandPalette": [
+        {
+          "command": "codeTasks.hideFile",
+          "when": "false"
+        },
         {
           "command": "codeTasks.hide",
           "when": "false"

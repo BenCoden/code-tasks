@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.6.5
+- Task rows have a **Hide File** button and right-click item, in every view. It hides the task's whole file, and works with several tasks selected. Before, there was no way to hide anything from the tag, owner, and flat views.
+
 ## 0.6.4
 - Tasks in SQL and Razor comments are found: `-- TODO` in `.sql`, `.pgsql`, and `.psql` files, and `@* TODO *@` in `.razor` and `.cshtml` files. Hovering shows the whole comment there too. In other files these signs mean nothing, so `i--` in C# is left alone.
 
