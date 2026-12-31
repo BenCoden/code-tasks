@@ -18,6 +18,7 @@ Each version below has a [GitHub milestone](https://github.com/BenCoden/code-tas
 - **0.6.1:** tasks show right away while their dates are looked up ([#39](https://github.com/BenCoden/code-tasks/issues/39)).
 - **0.6.2:** hover over a task to read the whole comment ([#41](https://github.com/BenCoden/code-tasks/issues/41)).
 - **0.6.3:** pictures in the README ([#16](https://github.com/BenCoden/code-tasks/issues/16)).
+- **0.6.4:** tasks in SQL and Razor comments ([#44](https://github.com/BenCoden/code-tasks/issues/44)).
 
 ## Next
 

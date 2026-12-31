@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.6.4
+- Tasks in SQL and Razor comments are found: `-- TODO` in `.sql`, `.pgsql`, and `.psql` files, and `@* TODO *@` in `.razor` and `.cshtml` files. Hovering shows the whole comment there too. In other files these signs mean nothing, so `i--` in C# is left alone.
+
 ## 0.6.3
 - The README has pictures and answers to common questions. Nothing changed in the extension itself.
 

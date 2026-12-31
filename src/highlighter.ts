@@ -44,7 +44,7 @@ export class Highlighter implements vscode.Disposable {
     }
     if (config.highlight()) {
       const type = config.highlightType();
-      const matches = parseText(editor.document.getText(), config.parserOptions());
+      const matches = parseText(editor.document.getText(), config.parserOptions(), editor.document.uri.path);
       for (const match of matches) {
         const list = ranges.get(match.tag);
         if (!list) {

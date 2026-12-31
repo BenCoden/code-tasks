@@ -104,7 +104,7 @@ export class Scanner {
         }
         // An open file can have edits that aren't saved.
         const open = openDocuments.get(key);
-        const matches = open ? parseText(open.getText(), options) : await found;
+        const matches = open ? parseText(open.getText(), options, uri.path) : await found;
         if (matches.length > 0) {
           results[index] = attachUri(matches, uri, owners);
         }
@@ -122,7 +122,7 @@ export class Scanner {
 
 async function readTasks(uri: vscode.Uri, maxBytes: number, options: ParserOptions): Promise<TaskMatch[]> {
   const text = await readText(uri, maxBytes);
-  return text === undefined ? [] : parseText(text, options);
+  return text === undefined ? [] : parseText(text, options, uri.path);
 }
 
 function scanDocument(document: vscode.TextDocument, projects: ProjectIndex): TaskItem[] {
@@ -130,7 +130,7 @@ function scanDocument(document: vscode.TextDocument, projects: ProjectIndex): Ta
   if (projects.isScoped() && found.length === 0) {
     return [];
   }
-  return attachUri(parseText(document.getText(), config.parserOptions()), document.uri, found);
+  return attachUri(parseText(document.getText(), config.parserOptions(), document.uri.path), document.uri, found);
 }
 
 // The text of a file, with edits that aren't saved. Undefined when it can't be read.

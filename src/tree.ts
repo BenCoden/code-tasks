@@ -230,7 +230,8 @@ async function commentOf(task: TaskItem): Promise<string> {
     return closed(task.lineText.substring(task.column));
   }
   const options = config.parserOptions();
-  return commentFrom(lines, task.line, task.column, function isTask(line) { return parseText(line, options).length > 0; });
+  const path = task.uri.path;
+  return commentFrom(lines, task.line, task.column, function isTask(line) { return parseText(line, options, path).length > 0; }, path);
 }
 
 function tooltipOf(task: TaskItem, comment: string): string {

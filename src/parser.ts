@@ -1,5 +1,6 @@
 // Pure parsing logic with no VS Code dependency, so it can be unit tested.
 
+import { extraSign } from "./commentSigns";
 import { OwnerFormat, parseOwner } from "./owner";
 import { parseBangPriority, parsePriorityMarker, TaskPriority } from "./priority";
 
@@ -26,13 +27,15 @@ export function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-export function buildRegex(options: ParserOptions): RegExp {
+export function buildRegex(options: ParserOptions, path = ""): RegExp {
   const sorted = options.tags.slice().sort(compareByLengthDesc);
   const escaped: string[] = [];
   for (const tag of sorted) {
     escaped.push(escapeRegex(tag));
   }
-  const source = options.regex.split("$TAGS").join(escaped.join("|"));
+  const tags = escaped.join("|");
+  const sign = extraSign(path);
+  const source = options.regex.split("$TAGS").join(tags) + (sign ? "|" + sign + "\\s*(" + tags + ")" : "");
   const flags = options.caseSensitive ? "gm" : "gim";
   return new RegExp(source, flags);
 }
@@ -52,17 +55,18 @@ export function canonicalTag(found: string, tags: string[], caseSensitive: boole
 
 // Removes trailing comment closers and leading separators such as ":" or "-".
 export function cleanAfter(text: string): string {
-  let result = text.replace(/\s*(\*\/|-->)\s*$/, "");
+  let result = text.replace(/\s*(\*\/|-->|\*@)\s*$/, "");
   result = result.replace(/^\s*[:\-]?\s*/, "");
   return result.trim();
 }
 
-export function parseText(text: string, options: ParserOptions): TaskMatch[] {
+// The path tells which comment signs the file has besides the ones in the regex setting.
+export function parseText(text: string, options: ParserOptions, path = ""): TaskMatch[] {
   const results: TaskMatch[] = [];
   if (options.tags.length === 0) {
     return results;
   }
-  const regex = buildRegex(options);
+  const regex = buildRegex(options, path);
   const lines = text.split(/\r?\n/);
   for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
     const lineText = lines[lineIndex];

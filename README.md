@@ -38,7 +38,7 @@ Hover over a task to read the whole comment, who wrote it, and when:
 Install Code Tasks and click its icon in the activity bar. It searches the workspace and lists every `TODO`, `FIXME`, `BUG`, `HACK`, and `NOTE` comment by folder and file. Click one to go to its line.
 
 **Which languages does it work with?**
-Any text file with comments that start with `//`, `/*`, `#`, `;`, or `<!--`, such as C#, TypeScript, Python, YAML, XML, and HTML. Markdown checkboxes work too. For other comment signs, change the setting `codeTasks.regex`.
+Any text file with comments that start with `//`, `/*`, `#`, `;`, or `<!--`, such as C#, TypeScript, Python, YAML, XML, and HTML. It also finds `--` comments in SQL files and `@* *@` comments in Razor files. Markdown checkboxes work too. For other comment signs, change the setting `codeTasks.regex`.
 
 **Is it free, and does it send my code anywhere?**
 It is free and open source. It reads your files on your own computer, and sends nothing. It works offline.
@@ -54,7 +54,7 @@ A search gives you lines of text. Code Tasks also reads the owner, priority, age
 | Setting | Default | Purpose |
 |---|---|---|
 | `codeTasks.tags` | `TODO, FIXME, BUG, HACK, NOTE, [ ], [x]` | Tags to find |
-| `codeTasks.regex` | comment-prefix pattern with `$TAGS` | Match pattern (JavaScript regex) |
+| `codeTasks.regex` | comment-prefix pattern with `$TAGS` | Match pattern (JavaScript regex). `--` in SQL and `@*` in Razor are always found |
 | `codeTasks.caseSensitive` | `true` | Case-sensitive tag matching |
 | `codeTasks.include` / `codeTasks.exclude` | `**/*` / build and dependency folders | File globs |
 | `codeTasks.scope` | `workspace` | `workspace`, `openFiles`, `currentFile` |

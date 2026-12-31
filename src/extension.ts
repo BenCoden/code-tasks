@@ -683,7 +683,7 @@ function provideTaskLinks(document: vscode.TextDocument): vscode.DocumentLink[] 
   if (!azureDevOpsUrl && !issueUrl) {
     return [];
   }
-  const matches = parseText(document.getText(), config.parserOptions());
+  const matches = parseText(document.getText(), config.parserOptions(), document.uri.path);
   const links: vscode.DocumentLink[] = [];
   for (const match of matches) {
     const lineLinks = findIssueLinks(match.lineText, { azureDevOpsUrl, issueUrl }, match.column);
