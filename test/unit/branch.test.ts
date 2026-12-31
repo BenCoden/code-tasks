@@ -1,6 +1,6 @@
 import * as assert from "node:assert";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { BranchChanges, isAdded, isBranchFile, parseAddedLines, readBranchChanges } from "../../src/branch";
@@ -95,6 +95,24 @@ describe("branch changes", function () {
     assert.strictEqual((await read()).base, "trunk");
     git("branch", "-D", "trunk");
     assert.strictEqual((await read()).base, "develop");
+  });
+
+  it("doesn't start a file monitor", async function () {
+    const marker = join(repo, ".git/monitor-ran");
+    writeFileSync(join(repo, ".git/monitor.sh"), "#!/bin/sh\necho ran > .git/monitor-ran\n", { mode: 0o755 });
+    git("config", "core.fsmonitor", ".git/monitor.sh");
+    try {
+      git("status");
+      if (process.platform === "win32" && !existsSync(marker)) {
+        this.skip();  // the script can't run here
+      }
+      assert.ok(existsSync(marker), "plain git runs the script");
+      rmSync(marker);
+      await read();
+      assert.strictEqual(existsSync(marker), false);
+    } finally {
+      git("config", "--unset", "core.fsmonitor");
+    }
   });
 
   it("returns nothing outside a repository or without git", async function () {

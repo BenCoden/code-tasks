@@ -204,7 +204,7 @@ export function runGit(gitPath: string, folder: string, args: string[], input?: 
       // Stops git from rewriting its index, which would trigger another refresh.
       env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" }
     };
-    const child = execFile(gitPath, args, options, function done(error, stdout) {
+    const child = execFile(gitPath, ["-c", "core.fsmonitor=false", ...args], options, function done(error, stdout) {
       if (error) {
         reject(error);
       } else {

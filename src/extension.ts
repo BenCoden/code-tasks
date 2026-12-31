@@ -12,6 +12,7 @@ import { markNewTasks } from "./branchMarker";
 import { chooseMyNames, showFilterMenu, toggleBranchOnly, toggleMyTasks } from "./filterMenu";
 import { Highlighter } from "./highlighter";
 import { SortBy, TaskItem } from "./model";
+import { SearchBox } from "./searchBox";
 import { findIssueLinks } from "./links";
 import {
   collectOwnerNames,
@@ -33,6 +34,7 @@ const projects = new ProjectLoader();
 const scanner = new Scanner();
 const authors = new Authors();
 let view: vscode.TreeView<TaskNode>;
+let searchBox: SearchBox;
 let highlighter: Highlighter;
 let statusBar: vscode.StatusBarItem;
 let refreshTimer: ReturnType<typeof setTimeout> | undefined;
@@ -44,12 +46,15 @@ let revealAgain = false;
 interface TestApi {
   selectedTaskIds: () => string[];
   popupText: (relativePath: string, line: number) => Promise<unknown>;
+  searchBox: SearchBox;
 }
 
 export function activate(context: vscode.ExtensionContext): TestApi {
   state = new WorkspaceState(context.workspaceState);
   provider = new TaskTreeProvider(state, authors);
   view = vscode.window.createTreeView("codeTasks.tree", { treeDataProvider: provider, showCollapseAll: true, canSelectMany: true });
+  searchBox = new SearchBox(provider);
+  context.subscriptions.push(vscode.window.registerWebviewViewProvider("codeTasks.search", searchBox));
   context.subscriptions.push(provider.onDidChangeTreeData(onTreeChanged));
   highlighter = new Highlighter();
   highlighter.rebuildStyles();
@@ -73,6 +78,7 @@ export function activate(context: vscode.ExtensionContext): TestApi {
     vscode.commands.registerCommand("codeTasks.flat", groupFlat),
     vscode.commands.registerCommand("codeTasks.filter", promptFilter),
     vscode.commands.registerCommand("codeTasks.clearFilter", clearFilter),
+    vscode.commands.registerCommand("codeTasks.showSearchBox", showSearchBox),
     vscode.commands.registerCommand("codeTasks.hide", hideNodes),
     // The same, with a name that fits a task row.
     vscode.commands.registerCommand("codeTasks.hideFile", hideNodes),
@@ -108,6 +114,7 @@ export function activate(context: vscode.ExtensionContext): TestApi {
   void config.clearLegacyGroupBy(context.globalState);
   void refreshNow();
   return {
+    searchBox: searchBox,
     selectedTaskIds: function selectedTaskIds(): string[] {
       return view.selection.map(function nodeId(node: TaskNode): string {
         return node.id;
@@ -354,6 +361,7 @@ function updateCounts(): void {
 }
 
 function onTreeChanged(): void {
+  searchBox.update();
   updateCounts();
   view.message = provider.statusMessage();
   void vscode.commands.executeCommand("setContext", "codeTasks.hasHidden", provider.hiddenCount() > 0);
@@ -619,6 +627,7 @@ async function pickOwnerName(currentOwner: string): Promise<string | undefined> 
 }
 
 function clearFilter(): Promise<void> { return provider.setFilter(emptyFilter()); }
+function showSearchBox(): Thenable<unknown> { return vscode.commands.executeCommand("codeTasks.search.focus"); }
 function toggleBranch(): Promise<void> { return toggleBranchOnly(provider); }
 function toggleMine(): Promise<void> { return toggleMyTasks(provider); }
 
