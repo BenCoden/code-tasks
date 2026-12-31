@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- The task pop-up now follows the up and down arrow keys. Turn it off with `codeTasks.keyboardHover`.
+
 ## 0.6.2
 - Hover over a task to see its whole comment, not only the line with the tag. It works for `//`, `///`, and `/* */` comments in C#, `<!-- -->` in XML, and comments with the same signs in other languages. After 20 lines it is cut off.
 
