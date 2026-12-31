@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.6.3
+- The README has pictures and answers to common questions. Nothing changed in the extension itself.
+
 ## 0.6.2
 - Hover over a task to see its whole comment, not only the line with the tag. It works for `//`, `///`, and `/* */` comments in C#, `<!-- -->` in XML, and comments with the same signs in other languages. After 20 lines it is cut off.
 

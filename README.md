@@ -1,6 +1,12 @@
 # Code Tasks
 
-Find `TODO`, `FIXME`, `BUG`, `HACK`, `NOTE`, and Markdown checkbox comments across your workspace. Browse them in a tree and see them highlighted in the editor.
+Code Tasks is a VS Code extension that finds the `TODO`, `FIXME`, `BUG`, `HACK`, and `NOTE` comments in your workspace and shows them in a tree. It highlights them in the editor, and shows who each task is for, how old it is, and which ones are new on your branch. Markdown checkboxes count too.
+
+![Code Tasks in VS Code: a tree of folders, files, and tasks with counts, owners, and priorities, next to C# code with highlighted TODO, FIXME, NOTE, and HACK tags](docs/images/overview-dark.png)
+
+The same in a light theme:
+
+![The tree of tasks and the highlighted tags in a light theme](docs/images/overview-light.png)
 
 [Install from the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=bencoden.code-tasks)
 
@@ -21,6 +27,27 @@ Find `TODO`, `FIXME`, `BUG`, `HACK`, `NOTE`, and Markdown checkbox comments acro
 - **Go to Next/Previous Task** and **Export** to Markdown or JSON. Both follow the active filter.
 - **New on this branch**: tasks you added since the branch split off, including uncommitted ones, get a green icon and a "new" label. The branch button shows only those, and the activity bar and status bar count only those.
 - **Scope**: the whole workspace, open files only, or the current file.
+
+Hover over a task to read the whole comment, who wrote it, and when:
+
+![A pop-up on a task with its three lines of comment, written 3 months ago by OwnerA, and the commit message](docs/images/whole-comment.png)
+
+## Questions
+
+**How do I see all TODO comments in VS Code?**
+Install Code Tasks and click its icon in the activity bar. It searches the workspace and lists every `TODO`, `FIXME`, `BUG`, `HACK`, and `NOTE` comment by folder and file. Click one to go to its line.
+
+**Which languages does it work with?**
+Any text file with comments that start with `//`, `/*`, `#`, `;`, or `<!--`, such as C#, TypeScript, Python, YAML, XML, and HTML. Markdown checkboxes work too. For other comment signs, change the setting `codeTasks.regex`.
+
+**Is it free, and does it send my code anywhere?**
+It is free and open source. It reads your files on your own computer, and sends nothing. It works offline.
+
+**Can I see only the TODOs of my branch, or of one solution?**
+Yes. The branch button shows only the tasks added since your branch split off. **Choose Solution...** shows only the tasks in the projects of a `.sln`, `.slnx`, or `.slnf` file.
+
+**How is it different from searching for TODO?**
+A search gives you lines of text. Code Tasks also reads the owner, priority, age, and author of each task, and lets you filter and sort by them, or export the list to Markdown or JSON.
 
 ## Settings
 

@@ -1,8 +1,8 @@
 {
   "name": "code-tasks",
   "displayName": "Code Tasks",
-  "description": "Find TODO, FIXME, and BUG comments across your workspace, browse them in a tree, and highlight them in the editor.",
-  "version": "0.6.2",
+  "description": "TODO list for your code: find TODO, FIXME, BUG and HACK comments in a tree, highlight them, and see their owner, priority, age and author.",
+  "version": "0.6.3",
   "publisher": "bencoden",
   "license": "MIT",
   "repository": {
@@ -13,14 +13,34 @@
     "vscode": "^1.95.0"
   },
   "categories": [
+    "Visualization",
     "Other"
   ],
   "keywords": [
     "todo",
+    "task tree",
+    "todo list",
+    "highlight comments",
     "fixme",
+    "bug",
+    "hack",
+    "note",
+    "task list",
     "tasks",
-    "comments",
-    "highlight"
+    "code comments",
+    "comment tags",
+    "highlight",
+    "technical debt",
+    "owner",
+    "priority",
+    "git blame",
+    "branch",
+    "solution",
+    "checklist",
+    "markdown",
+    "csharp",
+    "c#",
+    ".net"
   ],
   "icon": "media/icon.png",
   "main": "./dist/extension.js",
@@ -551,7 +571,7 @@
   "bugs": {
     "url": "https://github.com/BenCoden/code-tasks/issues"
   },
-  "homepage": "https://github.com/BenCoden/code-tasks#readme",
+  "homepage": "https://bencoden.com/code-tasks/",
   "sponsor": {
     "url": "https://github.com/sponsors/BenCoden"
   }
