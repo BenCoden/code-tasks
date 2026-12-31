@@ -1,6 +1,7 @@
 import * as assert from "node:assert";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { isAdded } from "../../src/branch";
@@ -75,8 +76,9 @@ describe("several repositories", function () {
     root = mkdtempSync(join(tmpdir(), "code-tasks-"));
   });
 
-  afterEach(function () {
-    rmSync(root, { recursive: true, force: true, maxRetries: 5 });
+  // On Windows a git that is still ending keeps its folder in use. Only rm tries again then, rmSync doesn't.
+  afterEach(async function () {
+    await rm(root, { recursive: true, force: true, maxRetries: 10 });
   });
 
   it("compares each file inside its own repository", async function () {
