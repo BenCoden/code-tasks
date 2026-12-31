@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.6
+- New on This Branch works when a folder holds several repositories, also submodules and worktrees. Each task is compared inside the repository its file is in, with that repository's own base branch.
+- When a repository doesn't have the branch in `codeTasks.baseBranch`, the branch to compare with is detected. Before, no task was marked as new.
+- The row of the task at the cursor is highlighted right away when you open the panel. When the cursor moved in the same moment, the row could stay unmarked or the wrong one stayed marked.
+
 ## 0.6.5
 - Task rows have a **Hide File** button and right-click item, in every view. It hides the task's whole file, and works with several tasks selected. Before, there was no way to hide anything from the tag, owner, and flat views.
 

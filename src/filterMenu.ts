@@ -127,7 +127,7 @@ export async function toggleBranchOnly(provider: TaskTreeProvider): Promise<void
   const filter = provider.filter();
   if (!filter.branch && !provider.baseBranch()) {
     void vscode.window.showInformationMessage(
-      "Code Tasks couldn't find a branch to compare with. Check that this folder is in a git repository and that codeTasks.baseBranch, if set, exists."
+      "Code Tasks couldn't find a branch to compare with. Check that your files are in a git repository with at least one commit."
     );
     return;
   }
