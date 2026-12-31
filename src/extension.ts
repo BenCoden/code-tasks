@@ -7,6 +7,7 @@ import { HiddenEntry } from "./hidden";
 import { TaskNode, TaskTreeProvider } from "./tree";
 import { WorkspaceState } from "./state";
 import { emptyFilter, isFiltered } from "./filter";
+import { isBranchFile } from "./branch";
 import { markNewTasks } from "./branchMarker";
 import { chooseMyNames, showFilterMenu, toggleBranchOnly, toggleMyTasks } from "./filterMenu";
 import { Highlighter } from "./highlighter";
@@ -37,6 +38,8 @@ let statusBar: vscode.StatusBarItem;
 let refreshTimer: ReturnType<typeof setTimeout> | undefined;
 let scanSource: vscode.CancellationTokenSource | undefined;
 let lastRevealedId: string | undefined;
+let revealing = false;
+let revealAgain = false;
 
 interface TestApi {
   selectedTaskIds: () => string[];
@@ -190,7 +193,7 @@ function onFoldersChanged(): void {
 // Returns true when the file is inside .git.
 function onGitEvent(uri: vscode.Uri): boolean {
   const inside = /[\\/]\.git[\\/](.*)$/.exec(uri.fsPath);
-  if (inside !== null && /^(HEAD|packed-refs|refs[\\/].*)$/.test(inside[1])) {
+  if (inside !== null && isBranchFile(inside[1])) {
     authors.clear();
     scheduleRefresh();
   }
@@ -261,6 +264,17 @@ function onEditorSelectionChanged(): void {
 function onViewVisibilityChanged(event: vscode.TreeViewVisibilityChangeEvent): void {
   if (event.visible) {
     lastRevealedId = undefined;
+    revealing = false;
+    revealActiveTask();
+  }
+}
+
+// VS Code can drop a row asked for while it still shows an earlier one, so rows are shown one at a time.
+// When the cursor moved meanwhile, the row it is on now is shown next.
+function onRevealed(): void {
+  revealing = false;
+  if (revealAgain) {
+    revealAgain = false;
     revealActiveTask();
   }
 }
@@ -268,9 +282,14 @@ function onViewVisibilityChanged(event: vscode.TreeViewVisibilityChangeEvent): v
 // The tree can change before the row is shown. Then the next cursor move or refresh tries again.
 function onRevealError(): void {
   lastRevealedId = undefined;
+  onRevealed();
 }
 
 function revealActiveTask(): void {
+  if (revealing) {
+    revealAgain = true;
+    return;
+  }
   if (!view.visible || !config.followCursor()) {
     return;
   }
@@ -290,7 +309,8 @@ function revealActiveTask(): void {
     return;
   }
   lastRevealedId = node.id;
-  void view.reveal(node, { select: true, focus: false }).then(undefined, onRevealError);
+  revealing = true;
+  void view.reveal(node, { select: true, focus: false }).then(onRevealed, onRevealError);
 }
 
 function onVisibleEditorsChanged(): void {

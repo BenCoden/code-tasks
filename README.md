@@ -25,7 +25,7 @@ The same in a light theme:
 - **My Tasks**: one click shows only the tasks assigned to you.
 - **Highlights** for each tag in open editors, with overview-ruler marks.
 - **Go to Next/Previous Task** and **Export** to Markdown or JSON. Both follow the active filter.
-- **New on this branch**: tasks you added since the branch split off, including uncommitted ones, get a green icon and a "new" label. The branch button shows only those, and the activity bar and status bar count only those.
+- **New on this branch**: tasks you added since the branch split off, including uncommitted ones, get a green icon and a "new" label. The branch button shows only those, and the activity bar and status bar count only those. When a folder holds several repositories, each task is compared inside its own.
 - **Scope**: the whole workspace, open files only, or the current file.
 
 Hover over a task to read the whole comment, who wrote it, and when:
@@ -60,7 +60,7 @@ A search gives you lines of text. Code Tasks also reads the owner, priority, age
 | `codeTasks.scope` | `workspace` | `workspace`, `openFiles`, `currentFile` |
 | `codeTasks.groupBy` | `folder` | Default view: `folder`, `project`, `file`, `tag`, `owner`, `flat` |
 | `codeTasks.ownerFormats` | `braces, parentheses, at` | Owner styles to read: `{Name}`, `(Name)`, `@Name` |
-| `codeTasks.baseBranch` | detected | Branch to compare with, such as `develop` |
+| `codeTasks.baseBranch` | detected | Branch to compare with, such as `develop`. Detected in repositories without it |
 | `codeTasks.myNames` | empty | Your names in tasks, used by My Tasks |
 | `codeTasks.labelFormat` | `${message}` | Placeholders: `${message}`, `${owner}`, `${tag}`, `${after}`, `${before}`, `${line}`, `${column}`, `${filename}` |
 | `codeTasks.highlight` / `highlightType` / `highlightDelay` | `true` / `tag` / `500` | Editor highlighting |

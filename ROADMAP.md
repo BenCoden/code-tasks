@@ -20,6 +20,7 @@ Each version below has a [GitHub milestone](https://github.com/BenCoden/code-tas
 - **0.6.3:** pictures in the README ([#16](https://github.com/BenCoden/code-tasks/issues/16)).
 - **0.6.4:** tasks in SQL and Razor comments ([#44](https://github.com/BenCoden/code-tasks/issues/44)).
 - **0.6.5:** hide a file from its task rows, in every view ([#27](https://github.com/BenCoden/code-tasks/issues/27)).
+- **0.6.6:** new tasks are found when a folder holds several repositories ([#19](https://github.com/BenCoden/code-tasks/issues/19)).
 
 ## Next
 
@@ -39,4 +40,3 @@ Ideas without a planned version.
 
 - Always-visible search box above the tree ([#17](https://github.com/BenCoden/code-tasks/issues/17))
 - Create an Azure DevOps work item from a task ([#18](https://github.com/BenCoden/code-tasks/issues/18))
-- Find new tasks when a folder holds several repositories ([#19](https://github.com/BenCoden/code-tasks/issues/19))
