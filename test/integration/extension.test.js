@@ -99,6 +99,14 @@ describe("extension", function () {
     assert.strictEqual((await exportJson()).length, 3);
   });
 
+  it("hides the files of selected tasks, but nothing for a group row", async function () {
+    const tasks = [{ kind: "task", path: "a.js" }, { kind: "task", path: "a.js" }, { kind: "tag", path: "" }];
+    await vscode.commands.executeCommand("codeTasks.hideFile", tasks[0], tasks);
+    assert.deepStrictEqual((await exportJson()).map(function (r) { return r.file; }), ["b.py"]);
+    await vscode.commands.executeCommand("codeTasks.unhideAll");
+    assert.strictEqual((await exportJson()).length, 3);
+  });
+
   it("hides a file, keeps it hidden after a refresh, and unhides all", async function () {
     await vscode.commands.executeCommand("codeTasks.hide", { kind: "file", path: "a.js" });
     await vscode.commands.executeCommand("codeTasks.refresh");

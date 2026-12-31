@@ -78,6 +78,9 @@ export class TaskTreeProvider implements vscode.TreeDataProvider<TaskNode> {
     for (const node of nodes) {
       if (node.kind === "folder" || node.kind === "file") {
         added.push({ kind: node.kind, path: node.path });
+      } else if (node.kind === "task") {
+        // Hides the whole file of the task, the same as on the file row.
+        added.push({ kind: "file", path: node.path });
       }
     }
     await this.state.setHidden(addHidden(this.state.hidden(), added));
