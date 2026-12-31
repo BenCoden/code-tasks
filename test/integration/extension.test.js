@@ -80,6 +80,40 @@ describe("extension", function () {
     assert.strictEqual(vscode.window.activeTextEditor.selection.active.line, 2);
   });
 
+  it("keeps the search box and the text filter the same", async function () {
+    const box = vscode.extensions.getExtension("bencoden.code-tasks").exports.searchBox;
+    await vscode.commands.executeCommand("codeTasks.showSearchBox");
+    // Only set once the script of the real page has run.
+    const deadline = Date.now() + 10000;
+    while (box.shownText() === undefined && Date.now() < deadline) {
+      await new Promise(function wait(resolve) { setTimeout(resolve, 50); });
+    }
+    assert.strictEqual(box.shownText(), "");
+
+    await box.receive({ type: "search", text: " b.py " });
+    assert.deepStrictEqual((await exportJson()).map(function (r) { return r.file; }), ["b.py"]);
+    await vscode.commands.executeCommand("codeTasks.clearFilter");
+    assert.strictEqual(box.shownText(), "");
+    assert.strictEqual((await exportJson()).length, 3);
+
+    const picks = [
+      function (items) { return items.find(function (i) { return i.action === "text"; }); },
+      function () { return undefined; }
+    ];
+    const originalPick = vscode.window.showQuickPick;
+    const originalInput = vscode.window.showInputBox;
+    vscode.window.showQuickPick = async function pick(items) { return picks.shift()(items); };
+    vscode.window.showInputBox = async function input() { return "a.js"; };
+    try {
+      await vscode.commands.executeCommand("codeTasks.filter");
+    } finally {
+      vscode.window.showQuickPick = originalPick;
+      vscode.window.showInputBox = originalInput;
+    }
+    assert.strictEqual(box.shownText(), "a.js");
+    await vscode.commands.executeCommand("codeTasks.clearFilter");
+  });
+
   it("filters by extension from the menu, applies it to export, and clears it", async function () {
     const picks = [
       function (items) { return items.find(function (i) { return i.action === "extensions"; }); },

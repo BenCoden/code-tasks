@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.7
+- A search box above the tree filters the tasks while you type. It is off at first: click **Show Search Box** in the **...** menu. It is the same text filter as in the filter menu, so both always show the same text. Escape or the clear button empties it.
+- With the box on, VS Code keeps some empty space under it, and shows the buttons of **Tasks** only when you point at **Tasks**. To hide the box again, right-click its **Search** header.
+- Git commands don't start a file monitor.
+
 ## 0.6.6
 - New on This Branch works when a folder holds several repositories, also submodules and worktrees. Each task is compared inside the repository its file is in, with that repository's own base branch.
 - When a repository doesn't have the branch in `codeTasks.baseBranch`, the branch to compare with is detected. Before, no task was marked as new.
