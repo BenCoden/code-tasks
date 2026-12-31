@@ -1,5 +1,7 @@
 # Changelog
 
+## Unreleased
+- The task pop-up now follows the up and down arrow keys. Turn it off with `codeTasks.keyboardHover`.
 ## 0.6.7
 - A search box above the tree filters the tasks while you type. It is off at first: click **Show Search Box** in the **...** menu. It is the same text filter as in the filter menu, so both always show the same text. Escape or the clear button empties it.
 - With the box on, VS Code keeps some empty space under it, and shows the buttons of **Tasks** only when you point at **Tasks**. To hide the box again, right-click its **Search** header.

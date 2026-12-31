@@ -231,6 +231,39 @@
         "icon": "$(git-branch)"
       }
     ],
+        "keybindings": [
+      {
+        "key": "down",
+        "command": "runCommands",
+        "args": { "commands": ["list.focusDown", "list.showHover"] },
+        "when": "focusedView == codeTasks.tree && !inputFocus && config.codeTasks.keyboardHover"
+      },
+      {
+        "key": "up",
+        "command": "runCommands",
+        "args": { "commands": ["list.focusUp", "list.showHover"] },
+        "when": "focusedView == codeTasks.tree && !inputFocus && config.codeTasks.keyboardHover"
+      },
+      {
+        "key": "enter",
+        "command": "runCommands",
+        "args": { "commands": ["codeTasks.tree.focus", "list.select"] },
+        "when": "focusedView == codeTasks.tree && !listFocus && !inputFocus && config.codeTasks.keyboardHover"
+      },
+      {
+        "key": "left",
+        "command": "runCommands",
+        "args": { "commands": ["codeTasks.tree.focus", "list.collapse"] },
+        "when": "focusedView == codeTasks.tree && !listFocus && !inputFocus && config.codeTasks.keyboardHover"
+      },
+      {
+        "key": "right",
+        "command": "runCommands",
+        "args": { "commands": ["codeTasks.tree.focus", "list.expand"] },
+        "when": "focusedView == codeTasks.tree && !listFocus && !inputFocus && config.codeTasks.keyboardHover"
+      }
+    ],
+
     "menus": {
       "view/title": [
         {
@@ -530,6 +563,11 @@
           "type": "boolean",
           "default": true,
           "description": "Highlight the matching task in the tree as the cursor moves in the editor."
+        },
+        "codeTasks.keyboardHover": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show a task's pop-up when moving through the tree with the up and down arrows."
         },
         "codeTasks.showStatusBar": {
           "type": "boolean",
