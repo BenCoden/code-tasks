@@ -16,6 +16,12 @@ Each version below has a [GitHub milestone](https://github.com/BenCoden/code-tas
 - **0.5.1:** fast scans on large codebases ([#15](https://github.com/BenCoden/code-tasks/issues/15)).
 - **0.6:** who wrote a task and when, and sorting by oldest ([#11](https://github.com/BenCoden/code-tasks/issues/11)).
 - **0.6.1:** tasks show right away while their dates are looked up ([#39](https://github.com/BenCoden/code-tasks/issues/39)).
+- **0.6.2:** hover over a task to read the whole comment ([#41](https://github.com/BenCoden/code-tasks/issues/41)).
+- **0.6.3:** pictures in the README ([#16](https://github.com/BenCoden/code-tasks/issues/16)).
+- **0.6.4:** tasks in SQL and Razor comments ([#44](https://github.com/BenCoden/code-tasks/issues/44)).
+- **0.6.5:** hide a file from its task rows, in every view ([#27](https://github.com/BenCoden/code-tasks/issues/27)).
+- **0.6.6:** new tasks are found when a folder holds several repositories ([#19](https://github.com/BenCoden/code-tasks/issues/19)).
+- **0.6.7:** search box above the tree ([#17](https://github.com/BenCoden/code-tasks/issues/17)).
 
 ## Next
 
@@ -23,19 +29,14 @@ Each version below has a [GitHub milestone](https://github.com/BenCoden/code-tas
 
 Act on a task without leaving the panel.
 
-- Show the whole comment when hovering over a task ([#41](https://github.com/BenCoden/code-tasks/issues/41))
 - Show the task pop-up while moving with the keyboard ([#26](https://github.com/BenCoden/code-tasks/issues/26))
 
 ### 1.0: Full release
 
 Move from pre-release to a full release.
 
-- Add screenshots to the README ([#16](https://github.com/BenCoden/code-tasks/issues/16))
-
 ### Later
 
 Ideas without a planned version.
 
-- Always-visible search box above the tree ([#17](https://github.com/BenCoden/code-tasks/issues/17))
 - Create an Azure DevOps work item from a task ([#18](https://github.com/BenCoden/code-tasks/issues/18))
-- Find new tasks when a folder holds several repositories ([#19](https://github.com/BenCoden/code-tasks/issues/19))

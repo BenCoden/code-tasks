@@ -2,6 +2,24 @@
 
 ## Unreleased
 - The task pop-up now follows the up and down arrow keys. Turn it off with `codeTasks.keyboardHover`.
+## 0.6.7
+- A search box above the tree filters the tasks while you type. It is off at first: click **Show Search Box** in the **...** menu. It is the same text filter as in the filter menu, so both always show the same text. Escape or the clear button empties it.
+- With the box on, VS Code keeps some empty space under it, and shows the buttons of **Tasks** only when you point at **Tasks**. To hide the box again, right-click its **Search** header.
+- Git commands don't start a file monitor.
+
+## 0.6.6
+- New on This Branch works when a folder holds several repositories, also submodules and worktrees. Each task is compared inside the repository its file is in, with that repository's own base branch.
+- When a repository doesn't have the branch in `codeTasks.baseBranch`, the branch to compare with is detected. Before, no task was marked as new.
+- The row of the task at the cursor is highlighted right away when you open the panel. When the cursor moved in the same moment, the row could stay unmarked or the wrong one stayed marked.
+
+## 0.6.5
+- Task rows have a **Hide File** button and right-click item, in every view. It hides the task's whole file, and works with several tasks selected. Before, there was no way to hide anything from the tag, owner, and flat views.
+
+## 0.6.4
+- Tasks in SQL and Razor comments are found: `-- TODO` in `.sql`, `.pgsql`, and `.psql` files, and `@* TODO *@` in `.razor` and `.cshtml` files. Hovering shows the whole comment there too. In other files these signs mean nothing, so `i--` in C# is left alone.
+
+## 0.6.3
+- The README has pictures and answers to common questions. Nothing changed in the extension itself.
 
 ## 0.6.2
 - Hover over a task to see its whole comment, not only the line with the tag. It works for `//`, `///`, and `/* */` comments in C#, `<!-- -->` in XML, and comments with the same signs in other languages. After 20 lines it is cut off.

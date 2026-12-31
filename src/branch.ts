@@ -81,14 +81,17 @@ export function isAdded(changes: BranchChanges, path: string, line: number, line
   return file !== undefined && file.get(line) === lineText.trim();
 }
 
+// True for a file in .git that changes with a commit, fetch, or branch switch.
+// Submodules and worktrees keep theirs in folders of the outer repository.
+export function isBranchFile(pathInGit: string): boolean {
+  return /^((modules|worktrees)[\\/].+[\\/])?(HEAD|packed-refs|refs[\\/].*)$/.test(pathInGit);
+}
+
 // Returns undefined when the folder isn't in a git repository or has no commits.
 export async function readBranchChanges(folder: string, baseBranch: string, gitPath: string): Promise<BranchChanges | undefined> {
   const git = function run(args: string[]): Promise<string> { return runGit(gitPath, folder, args); };
   try {
     const base = await knownBase(git, folder, baseBranch);
-    if (!base) {
-      return undefined;
-    }
     const diff = await git(["-c", "core.quotepath=off", "diff", "--no-ext-diff", "--no-textconv", "--no-color", "--unified=0",
       "-M", "--relative", "--src-prefix=a/", "--dst-prefix=b/", base.commit, "--"]);
     const untracked = new Set<string>();
@@ -103,10 +106,10 @@ export async function readBranchChanges(folder: string, baseBranch: string, gitP
   }
 }
 
-const bases = new Map<string, { refs: string; base: Base | undefined }>();
+const bases = new Map<string, { refs: string; base: Base }>();
 
 // Finding the base takes many git commands, so it is only done again after a branch moved.
-async function knownBase(git: Git, folder: string, configured: string): Promise<Base | undefined> {
+async function knownBase(git: Git, folder: string, configured: string): Promise<Base> {
   const [head, all] = await Promise.all([
     git(["rev-parse", "HEAD", "--symbolic-full-name", "HEAD"]),
     git(["for-each-ref", "--format=%(refname) %(objectname)", "refs/heads", "refs/remotes/origin"])
@@ -128,11 +131,13 @@ interface Base {
   commit: string;
 }
 
-// Uses the configured branch, or the usual main branch that this branch split from most recently.
-async function findBase(git: Git, configured: string): Promise<Base | undefined> {
+// Uses the configured branch, or without it the usual main branch that this branch split from most recently.
+async function findBase(git: Git, configured: string): Promise<Base> {
   if (configured.length > 0) {
     const commit = await mergeBase(git, "origin/" + configured) || await mergeBase(git, configured);
-    return commit ? { name: configured, commit: commit } : undefined;
+    if (commit) {
+      return { name: configured, commit: commit };
+    }
   }
   const current = (await git(["rev-parse", "--abbrev-ref", "HEAD"])).trim();
   let best: Base | undefined;
@@ -199,7 +204,7 @@ export function runGit(gitPath: string, folder: string, args: string[], input?: 
       // Stops git from rewriting its index, which would trigger another refresh.
       env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" }
     };
-    const child = execFile(gitPath, args, options, function done(error, stdout) {
+    const child = execFile(gitPath, ["-c", "core.fsmonitor=false", ...args], options, function done(error, stdout) {
       if (error) {
         reject(error);
       } else {

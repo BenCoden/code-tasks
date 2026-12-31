@@ -1,8 +1,8 @@
 {
   "name": "code-tasks",
   "displayName": "Code Tasks",
-  "description": "Find TODO, FIXME, and BUG comments across your workspace, browse them in a tree, and highlight them in the editor.",
-  "version": "0.6.2",
+  "description": "TODO list for your code: find TODO, FIXME, BUG and HACK comments in a tree, highlight them, and see their owner, priority, age and author.",
+  "version": "0.6.7",
   "publisher": "bencoden",
   "license": "MIT",
   "repository": {
@@ -13,14 +13,34 @@
     "vscode": "^1.95.0"
   },
   "categories": [
+    "Visualization",
     "Other"
   ],
   "keywords": [
     "todo",
+    "task tree",
+    "todo list",
+    "highlight comments",
     "fixme",
+    "bug",
+    "hack",
+    "note",
+    "task list",
     "tasks",
-    "comments",
-    "highlight"
+    "code comments",
+    "comment tags",
+    "highlight",
+    "technical debt",
+    "owner",
+    "priority",
+    "git blame",
+    "branch",
+    "solution",
+    "checklist",
+    "markdown",
+    "csharp",
+    "c#",
+    ".net"
   ],
   "icon": "media/icon.png",
   "main": "./dist/extension.js",
@@ -40,8 +60,16 @@
     "views": {
       "codeTasks": [
         {
+          "id": "codeTasks.search",
+          "name": "Search",
+          "type": "webview",
+          "visibility": "hidden",
+          "initialSize": 1
+        },
+        {
           "id": "codeTasks.tree",
-          "name": "Tasks"
+          "name": "Tasks",
+          "initialSize": 20
         }
       ]
     },
@@ -103,6 +131,11 @@
         "title": "Filter...",
         "category": "Code Tasks",
         "icon": "$(filter)"
+      },
+      {
+        "command": "codeTasks.showSearchBox",
+        "title": "Show Search Box",
+        "category": "Code Tasks"
       },
       {
         "command": "codeTasks.clearFilter",
@@ -170,6 +203,12 @@
       {
         "command": "codeTasks.hide",
         "title": "Hide",
+        "category": "Code Tasks",
+        "icon": "$(eye-closed)"
+      },
+      {
+        "command": "codeTasks.hideFile",
+        "title": "Hide File",
         "category": "Code Tasks",
         "icon": "$(eye-closed)"
       },
@@ -268,6 +307,11 @@
           "group": "0_scope@1"
         },
         {
+          "command": "codeTasks.showSearchBox",
+          "when": "view == codeTasks.tree",
+          "group": "0_scope@2"
+        },
+        {
           "command": "codeTasks.groupByFolder",
           "when": "view == codeTasks.tree",
           "group": "1_view@1"
@@ -330,6 +374,16 @@
           "group": "1_hide@1"
         },
         {
+          "command": "codeTasks.hideFile",
+          "when": "view == codeTasks.tree && viewItem == task",
+          "group": "inline"
+        },
+        {
+          "command": "codeTasks.hideFile",
+          "when": "view == codeTasks.tree && viewItem == task",
+          "group": "1_hide@1"
+        },
+        {
           "command": "codeTasks.copyLink",
           "when": "view == codeTasks.tree && viewItem == task",
           "group": "2_copy@1"
@@ -351,6 +405,10 @@
         }
       ],
       "commandPalette": [
+        {
+          "command": "codeTasks.hideFile",
+          "when": "false"
+        },
         {
           "command": "codeTasks.hide",
           "when": "false"
@@ -556,7 +614,7 @@
           "type": "string",
           "default": "",
           "scope": "resource",
-          "description": "Branch to compare with when finding tasks added on the current branch, for example develop. Leave empty to detect it."
+          "description": "Branch to compare with when finding tasks added on the current branch, for example develop. Leave empty to detect it. A repository without this branch uses the detected one."
         }
       }
     }
@@ -589,7 +647,7 @@
   "bugs": {
     "url": "https://github.com/BenCoden/code-tasks/issues"
   },
-  "homepage": "https://github.com/BenCoden/code-tasks#readme",
+  "homepage": "https://bencoden.com/code-tasks/",
   "sponsor": {
     "url": "https://github.com/sponsors/BenCoden"
   }

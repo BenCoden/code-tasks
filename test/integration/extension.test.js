@@ -80,6 +80,40 @@ describe("extension", function () {
     assert.strictEqual(vscode.window.activeTextEditor.selection.active.line, 2);
   });
 
+  it("keeps the search box and the text filter the same", async function () {
+    const box = vscode.extensions.getExtension("bencoden.code-tasks").exports.searchBox;
+    await vscode.commands.executeCommand("codeTasks.showSearchBox");
+    // Only set once the script of the real page has run.
+    const deadline = Date.now() + 10000;
+    while (box.shownText() === undefined && Date.now() < deadline) {
+      await new Promise(function wait(resolve) { setTimeout(resolve, 50); });
+    }
+    assert.strictEqual(box.shownText(), "");
+
+    await box.receive({ type: "search", text: " b.py " });
+    assert.deepStrictEqual((await exportJson()).map(function (r) { return r.file; }), ["b.py"]);
+    await vscode.commands.executeCommand("codeTasks.clearFilter");
+    assert.strictEqual(box.shownText(), "");
+    assert.strictEqual((await exportJson()).length, 3);
+
+    const picks = [
+      function (items) { return items.find(function (i) { return i.action === "text"; }); },
+      function () { return undefined; }
+    ];
+    const originalPick = vscode.window.showQuickPick;
+    const originalInput = vscode.window.showInputBox;
+    vscode.window.showQuickPick = async function pick(items) { return picks.shift()(items); };
+    vscode.window.showInputBox = async function input() { return "a.js"; };
+    try {
+      await vscode.commands.executeCommand("codeTasks.filter");
+    } finally {
+      vscode.window.showQuickPick = originalPick;
+      vscode.window.showInputBox = originalInput;
+    }
+    assert.strictEqual(box.shownText(), "a.js");
+    await vscode.commands.executeCommand("codeTasks.clearFilter");
+  });
+
   it("filters by extension from the menu, applies it to export, and clears it", async function () {
     const picks = [
       function (items) { return items.find(function (i) { return i.action === "extensions"; }); },
@@ -96,6 +130,14 @@ describe("extension", function () {
     assert.strictEqual(picks.length, 0);
     assert.deepStrictEqual((await exportJson()).map(function (r) { return r.file; }), ["b.py"]);
     await vscode.commands.executeCommand("codeTasks.clearFilter");
+    assert.strictEqual((await exportJson()).length, 3);
+  });
+
+  it("hides the files of selected tasks, but nothing for a group row", async function () {
+    const tasks = [{ kind: "task", path: "a.js" }, { kind: "task", path: "a.js" }, { kind: "tag", path: "" }];
+    await vscode.commands.executeCommand("codeTasks.hideFile", tasks[0], tasks);
+    assert.deepStrictEqual((await exportJson()).map(function (r) { return r.file; }), ["b.py"]);
+    await vscode.commands.executeCommand("codeTasks.unhideAll");
     assert.strictEqual((await exportJson()).length, 3);
   });
 
@@ -269,6 +311,24 @@ describe("extension", function () {
       await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
     } finally {
       fs.rmSync(file);
+      await vscode.commands.executeCommand("codeTasks.refresh");
+    }
+  });
+
+  it("finds tasks in SQL and Razor comments", async function () {
+    const api = vscode.extensions.getExtension("bencoden.code-tasks").exports;
+    const folder = vscode.workspace.workspaceFolders[0].uri.fsPath;
+    fs.writeFileSync(path.join(folder, "orders.sql"), "SELECT 1;\n-- TODO(OwnerA): add an index\n-- on the date\n");
+    fs.writeFileSync(path.join(folder, "Cart.razor"), "<p>@* TODO: show the total\n      in the cart *@</p>\n");
+    try {
+      await vscode.commands.executeCommand("codeTasks.refresh");
+      const rows = (await exportJson()).map(function (r) { return r.file + ":" + r.line + ":" + r.tag; });
+      assert.ok(rows.includes("orders.sql:2:TODO") && rows.includes("Cart.razor:1:TODO"), rows.join());
+      assert.strictEqual(await api.popupText("orders.sql", 1), "orders.sql:2\nTODO(OwnerA): add an index\non the date");
+      assert.strictEqual(await api.popupText("Cart.razor", 0), "Cart.razor:1\nTODO: show the total\nin the cart");
+    } finally {
+      fs.rmSync(path.join(folder, "orders.sql"));
+      fs.rmSync(path.join(folder, "Cart.razor"));
       await vscode.commands.executeCommand("codeTasks.refresh");
     }
   });

@@ -7,10 +7,12 @@ import { HiddenEntry } from "./hidden";
 import { TaskNode, TaskTreeProvider } from "./tree";
 import { WorkspaceState } from "./state";
 import { emptyFilter, isFiltered } from "./filter";
+import { isBranchFile } from "./branch";
 import { markNewTasks } from "./branchMarker";
 import { chooseMyNames, showFilterMenu, toggleBranchOnly, toggleMyTasks } from "./filterMenu";
 import { Highlighter } from "./highlighter";
 import { SortBy, TaskItem } from "./model";
+import { SearchBox } from "./searchBox";
 import { findIssueLinks } from "./links";
 import {
   collectOwnerNames,
@@ -32,21 +34,27 @@ const projects = new ProjectLoader();
 const scanner = new Scanner();
 const authors = new Authors();
 let view: vscode.TreeView<TaskNode>;
+let searchBox: SearchBox;
 let highlighter: Highlighter;
 let statusBar: vscode.StatusBarItem;
 let refreshTimer: ReturnType<typeof setTimeout> | undefined;
 let scanSource: vscode.CancellationTokenSource | undefined;
 let lastRevealedId: string | undefined;
+let revealing = false;
+let revealAgain = false;
 
 interface TestApi {
   selectedTaskIds: () => string[];
   popupText: (relativePath: string, line: number) => Promise<unknown>;
+  searchBox: SearchBox;
 }
 
 export function activate(context: vscode.ExtensionContext): TestApi {
   state = new WorkspaceState(context.workspaceState);
   provider = new TaskTreeProvider(state, authors);
   view = vscode.window.createTreeView("codeTasks.tree", { treeDataProvider: provider, showCollapseAll: true, canSelectMany: true });
+  searchBox = new SearchBox(provider);
+  context.subscriptions.push(vscode.window.registerWebviewViewProvider("codeTasks.search", searchBox));
   context.subscriptions.push(provider.onDidChangeTreeData(onTreeChanged));
   highlighter = new Highlighter();
   highlighter.rebuildStyles();
@@ -70,7 +78,10 @@ export function activate(context: vscode.ExtensionContext): TestApi {
     vscode.commands.registerCommand("codeTasks.flat", groupFlat),
     vscode.commands.registerCommand("codeTasks.filter", promptFilter),
     vscode.commands.registerCommand("codeTasks.clearFilter", clearFilter),
+    vscode.commands.registerCommand("codeTasks.showSearchBox", showSearchBox),
     vscode.commands.registerCommand("codeTasks.hide", hideNodes),
+    // The same, with a name that fits a task row.
+    vscode.commands.registerCommand("codeTasks.hideFile", hideNodes),
     vscode.commands.registerCommand("codeTasks.unhide", unhideSelected),
     vscode.commands.registerCommand("codeTasks.unhideAll", unhideAll),
     vscode.commands.registerCommand("codeTasks.next", goNext),
@@ -103,6 +114,7 @@ export function activate(context: vscode.ExtensionContext): TestApi {
   void config.clearLegacyGroupBy(context.globalState);
   void refreshNow();
   return {
+    searchBox: searchBox,
     selectedTaskIds: function selectedTaskIds(): string[] {
       return view.selection.map(function nodeId(node: TaskNode): string {
         return node.id;
@@ -188,7 +200,7 @@ function onFoldersChanged(): void {
 // Returns true when the file is inside .git.
 function onGitEvent(uri: vscode.Uri): boolean {
   const inside = /[\\/]\.git[\\/](.*)$/.exec(uri.fsPath);
-  if (inside !== null && /^(HEAD|packed-refs|refs[\\/].*)$/.test(inside[1])) {
+  if (inside !== null && isBranchFile(inside[1])) {
     authors.clear();
     scheduleRefresh();
   }
@@ -259,6 +271,17 @@ function onEditorSelectionChanged(): void {
 function onViewVisibilityChanged(event: vscode.TreeViewVisibilityChangeEvent): void {
   if (event.visible) {
     lastRevealedId = undefined;
+    revealing = false;
+    revealActiveTask();
+  }
+}
+
+// VS Code can drop a row asked for while it still shows an earlier one, so rows are shown one at a time.
+// When the cursor moved meanwhile, the row it is on now is shown next.
+function onRevealed(): void {
+  revealing = false;
+  if (revealAgain) {
+    revealAgain = false;
     revealActiveTask();
   }
 }
@@ -266,9 +289,14 @@ function onViewVisibilityChanged(event: vscode.TreeViewVisibilityChangeEvent): v
 // The tree can change before the row is shown. Then the next cursor move or refresh tries again.
 function onRevealError(): void {
   lastRevealedId = undefined;
+  onRevealed();
 }
 
 function revealActiveTask(): void {
+  if (revealing) {
+    revealAgain = true;
+    return;
+  }
   if (!view.visible || !config.followCursor()) {
     return;
   }
@@ -288,7 +316,8 @@ function revealActiveTask(): void {
     return;
   }
   lastRevealedId = node.id;
-  void view.reveal(node, { select: true, focus: false }).then(undefined, onRevealError);
+  revealing = true;
+  void view.reveal(node, { select: true, focus: false }).then(onRevealed, onRevealError);
 }
 
 function onVisibleEditorsChanged(): void {
@@ -332,6 +361,7 @@ function updateCounts(): void {
 }
 
 function onTreeChanged(): void {
+  searchBox.update();
   updateCounts();
   view.message = provider.statusMessage();
   void vscode.commands.executeCommand("setContext", "codeTasks.hasHidden", provider.hiddenCount() > 0);
@@ -597,6 +627,7 @@ async function pickOwnerName(currentOwner: string): Promise<string | undefined> 
 }
 
 function clearFilter(): Promise<void> { return provider.setFilter(emptyFilter()); }
+function showSearchBox(): Thenable<unknown> { return vscode.commands.executeCommand("codeTasks.search.focus"); }
 function toggleBranch(): Promise<void> { return toggleBranchOnly(provider); }
 function toggleMine(): Promise<void> { return toggleMyTasks(provider); }
 
@@ -683,7 +714,7 @@ function provideTaskLinks(document: vscode.TextDocument): vscode.DocumentLink[] 
   if (!azureDevOpsUrl && !issueUrl) {
     return [];
   }
-  const matches = parseText(document.getText(), config.parserOptions());
+  const matches = parseText(document.getText(), config.parserOptions(), document.uri.path);
   const links: vscode.DocumentLink[] = [];
   for (const match of matches) {
     const lineLinks = findIssueLinks(match.lineText, { azureDevOpsUrl, issueUrl }, match.column);

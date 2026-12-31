@@ -78,6 +78,9 @@ export class TaskTreeProvider implements vscode.TreeDataProvider<TaskNode> {
     for (const node of nodes) {
       if (node.kind === "folder" || node.kind === "file") {
         added.push({ kind: node.kind, path: node.path });
+      } else if (node.kind === "task") {
+        // Hides the whole file of the task, the same as on the file row.
+        added.push({ kind: "file", path: node.path });
       }
     }
     await this.state.setHidden(addHidden(this.state.hidden(), added));
@@ -230,7 +233,8 @@ async function commentOf(task: TaskItem): Promise<string> {
     return closed(task.lineText.substring(task.column));
   }
   const options = config.parserOptions();
-  return commentFrom(lines, task.line, task.column, function isTask(line) { return parseText(line, options).length > 0; });
+  const path = task.uri.path;
+  return commentFrom(lines, task.line, task.column, function isTask(line) { return parseText(line, options, path).length > 0; }, path);
 }
 
 function tooltipOf(task: TaskItem, comment: string): string {
