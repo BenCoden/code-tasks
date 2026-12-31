@@ -38,6 +38,30 @@ describe("parser", function () {
     assert.deepStrictEqual(result.map(function (m) { return m.tag; }), ["[ ]", "[x]"]);
   });
 
+  it("finds -- comments in SQL only", function () {
+    const text = "-- TODO: add an index\nSELECT 1; --FIXME check\n--- BUG three dashes\n# TODO hash";
+    assert.deepStrictEqual(parseText(text, options, "/db/Orders.SQL").map(function (m) { return m.line + ":" + m.column + ":" + m.tag + ":" + m.after; }),
+      ["0:3:TODO:add an index", "1:12:FIXME:check", "2:4:BUG:three dashes", "3:2:TODO:hash"]);
+    assert.strictEqual(parseText("i-- TODO;\nx = i --TODO;", options, "/src/Order.cs").length, 0);
+    assert.strictEqual(parseText("-- TODO: add an index", options).length, 0);
+    assert.strictEqual(parseText("SELECT a - TODO, TODO FROM x", options, "a.sql").length, 0);
+  });
+
+  it("finds @* *@ comments in Razor only", function () {
+    for (const path of ["/Pages/Cart.razor", "/Views/Cart.cshtml"]) {
+      const result = parseText("<p>@* TODO {OwnerA}: show the total *@</p>\n@* BUG crash *@\n@*FIXME*@", options, path);
+      assert.deepStrictEqual(result.map(function (m) { return m.column + ":" + m.tag; }), ["6:TODO", "3:BUG", "2:FIXME"]);
+      assert.strictEqual(result[1].after, "crash");
+      assert.strictEqual(result[2].after, "");
+    }
+    assert.strictEqual(parseText("@* TODO *@", options, "/src/Order.cs").length, 0);
+  });
+
+  it("adds the signs to a regex of your own", function () {
+    const own = { ...options, regex: "%\\s*($TAGS)" };
+    assert.strictEqual(parseText("% TODO a\n-- TODO b\n// TODO c", own, "a.sql").length, 2);
+  });
+
   it("escapes special characters in tags", function () {
     assert.ok(buildRegex(options).source.includes("\\[ \\]"));
   });

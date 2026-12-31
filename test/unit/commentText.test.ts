@@ -10,9 +10,13 @@ const options = {
 
 // The comments of all tasks in a text.
 function comments(...lines: string[]): string[] {
+  return commentsIn("Order.cs", ...lines);
+}
+
+function commentsIn(path: string, ...lines: string[]): string[] {
   const result: string[] = [];
-  for (const task of parseText(lines.join("\n"), options)) {
-    result.push(commentFrom(lines, task.line, task.column, function isTask(line) { return parseText(line, options).length > 0; }));
+  for (const task of parseText(lines.join("\n"), options, path)) {
+    result.push(commentFrom(lines, task.line, task.column, function isTask(line) { return parseText(line, options, path).length > 0; }, path));
   }
   return result;
 }
@@ -65,6 +69,23 @@ describe("the whole comment", function () {
     assert.deepStrictEqual(comments("<Order /> <!-- TODO: one -->", "<!-- other -->"), ["TODO: one"]);
   });
 
+  it("reads -- comments in SQL", function () {
+    assert.deepStrictEqual(commentsIn("orders.sql", "  -- TODO: add an index", "  -- on the date", "CREATE TABLE x ();", "-- other"), ["TODO: add an index\non the date"]);
+    assert.deepStrictEqual(commentsIn("orders.sql", "SELECT 1; -- TODO: one", "-- FIXME: two", "----------", "-- other"), ["TODO: one", "FIXME: two"]);
+    assert.deepStrictEqual(commentsIn("orders.sql", "/* TODO: one", "   -- two */", "SELECT 1;"), ["TODO: one\n-- two"]);
+  });
+
+  it("reads @* *@ comments in Razor", function () {
+    assert.deepStrictEqual(commentsIn("Cart.razor", "<p>@* TODO: one *@</p>", "@* other *@"), ["TODO: one"]);
+    assert.deepStrictEqual(commentsIn("Cart.cshtml", "@* TODO: one", "   two", "*@", "<p></p>"), ["TODO: one\ntwo"]);
+    assert.deepStrictEqual(commentsIn("Cart.cshtml", "@*", "  Notes", "  TODO: one", "  two *@", "<p></p>"), ["TODO: one\ntwo"]);
+    assert.deepStrictEqual(commentsIn("Cart.cshtml", "<!-- TODO: one", "     two -->", "<p></p>"), ["TODO: one\ntwo"]);
+  });
+
+  it("does not see *@ as an end in other files", function () {
+    assert.deepStrictEqual(comments("/** *@param x", " TODO: one", " two */"), ["TODO: one\ntwo"]);
+  });
+
   it("stays one line outside of comments", function () {
     assert.deepStrictEqual(comments("- [ ] write tests", "- other"), ["[ ] write tests"]);
   });
@@ -83,5 +104,6 @@ describe("the whole comment", function () {
   it("drops the end of a block when only the line is known", function () {
     assert.strictEqual(closed("TODO: one --> <a/>"), "TODO: one");
     assert.strictEqual(closed("TODO: one */"), "TODO: one");
+    assert.strictEqual(closed("TODO: one *@</p>"), "TODO: one");
   });
 });

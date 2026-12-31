@@ -1,16 +1,18 @@
 // Finds the rest of a comment. No VS Code dependency, so it can be unit tested.
 
+import { isRazor } from "./commentSigns";
+
 const MAX_LINES = 20;
 
 // The comment from the tag to its end, without the comment signs in front of each line.
-export function commentFrom(lines: string[], line: number, column: number, isTask: (lineText: string) => boolean): string {
+export function commentFrom(lines: string[], line: number, column: number, isTask: (lineText: string) => boolean, path = ""): string {
   const before = lines[line].substring(0, column);
   const first = lines[line].substring(column);
-  const sign = /(\/{2,}|#|;)\s*$/.exec(before);
+  const sign = /(\/{2,}|(?<![!-])-{2,}|#|;)\s*$/.exec(before);
   if (sign) {
     return join(first, linesAfter(lines, line, sign[1], isTask));
   }
-  const end = closerOf(lines, line, before);
+  const end = closerOf(lines, line, before, isRazor(path));
   if (!end) {
     return closed(first);
   }
@@ -19,7 +21,7 @@ export function commentFrom(lines: string[], line: number, column: number, isTas
 
 // Without the end of a block comment. For when the rest of the file can't be read.
 export function closed(text: string): string {
-  return text.replace(/\s*(\*\/|-->).*$/, "").trim();
+  return text.replace(/\s*(\*\/|-->|\*@).*$/, "").trim();
 }
 
 // The next lines that start with the same sign.
@@ -27,8 +29,8 @@ function linesAfter(lines: string[], line: number, sign: string, isTask: (lineTe
   const result: string[] = [];
   for (let i = line + 1; i < lines.length && result.length < MAX_LINES; i++) {
     const text = lines[i].trimStart();
-    // A row of more slashes is a divider or another kind of comment.
-    if (!text.startsWith(sign) || (sign.startsWith("/") && text[sign.length] === "/") || isTask(lines[i])) {
+    // A row of more slashes or dashes is a divider or another kind of comment.
+    if (!text.startsWith(sign) || (sign.length > 1 && text[sign.length] === sign[0]) || isTask(lines[i])) {
       break;
     }
     result.push(text.substring(sign.length).replace(/^ /, ""));
@@ -54,14 +56,14 @@ function blockAfter(lines: string[], line: number, end: string, isTask: (lineTex
 }
 
 // What ends the block comment that the tag is in. Undefined when it isn't in one.
-function closerOf(lines: string[], line: number, before: string): string | undefined {
+function closerOf(lines: string[], line: number, before: string, razor: boolean): string | undefined {
   let text = before;
   for (let i = line; i >= 0; i--) {
     // A path such as "src/*" doesn't start a comment.
-    const signs = text.match(/(?<=^|\s)\/\*|\*\/|<!--|-->/g);
+    const signs = text.match(razor ? /@\*|\*@|(?<=^|\s)\/\*|\*\/|<!--|-->/g : /(?<=^|\s)\/\*|\*\/|<!--|-->/g);
     if (signs) {
       const last = signs[signs.length - 1];
-      return last === "/*" ? "*/" : last === "<!--" ? "-->" : undefined;
+      return last === "/*" ? "*/" : last === "<!--" ? "-->" : last === "@*" ? "*@" : undefined;
     }
     if (i === line && before.trim().length > 0) {
       return undefined;

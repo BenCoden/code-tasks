@@ -273,6 +273,24 @@ describe("extension", function () {
     }
   });
 
+  it("finds tasks in SQL and Razor comments", async function () {
+    const api = vscode.extensions.getExtension("bencoden.code-tasks").exports;
+    const folder = vscode.workspace.workspaceFolders[0].uri.fsPath;
+    fs.writeFileSync(path.join(folder, "orders.sql"), "SELECT 1;\n-- TODO(OwnerA): add an index\n-- on the date\n");
+    fs.writeFileSync(path.join(folder, "Cart.razor"), "<p>@* TODO: show the total\n      in the cart *@</p>\n");
+    try {
+      await vscode.commands.executeCommand("codeTasks.refresh");
+      const rows = (await exportJson()).map(function (r) { return r.file + ":" + r.line + ":" + r.tag; });
+      assert.ok(rows.includes("orders.sql:2:TODO") && rows.includes("Cart.razor:1:TODO"), rows.join());
+      assert.strictEqual(await api.popupText("orders.sql", 1), "orders.sql:2\nTODO(OwnerA): add an index\non the date");
+      assert.strictEqual(await api.popupText("Cart.razor", 0), "Cart.razor:1\nTODO: show the total\nin the cart");
+    } finally {
+      fs.rmSync(path.join(folder, "orders.sql"));
+      fs.rmSync(path.join(folder, "Cart.razor"));
+      await vscode.commands.executeCommand("codeTasks.refresh");
+    }
+  });
+
   it("sorts by oldest and back", async function () {
     const before = await exportJson();
     await vscode.commands.executeCommand("codeTasks.sortByOldest");
